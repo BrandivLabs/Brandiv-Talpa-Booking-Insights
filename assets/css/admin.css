@@ -1,0 +1,243 @@
+.btbi-wrap {
+    max-width: 1200px;
+}
+
+/* KPI tiles */
+.btbi-kpi-row {
+    display: flex;
+    gap: 16px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+.btbi-kpi {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px 24px;
+    min-width: 180px;
+    flex: 1;
+}
+
+.btbi-kpi--blue {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+}
+
+.btbi-kpi--blue .btbi-kpi__label {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.btbi-kpi--green {
+    background: #16a34a;
+    color: #fff;
+    border-color: #16a34a;
+}
+
+.btbi-kpi--green .btbi-kpi__label {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.btbi-kpi--red {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+}
+
+.btbi-kpi--red .btbi-kpi__label {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.btbi-kpi--orange {
+    background: #ea580c;
+    color: #fff;
+    border-color: #ea580c;
+}
+
+.btbi-kpi__label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #666;
+    margin-bottom: 4px;
+}
+
+.btbi-kpi__value {
+    display: block;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+/* Tabs */
+.btbi-tabs {
+    display: flex;
+    gap: 0;
+    margin: 16px 0;
+    border-bottom: 2px solid #ddd;
+}
+
+.btbi-tab {
+    padding: 8px 16px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: #555;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+}
+
+.btbi-tab:hover {
+    color: #2563eb;
+}
+
+.btbi-tab.active {
+    color: #2563eb;
+    border-bottom-color: #2563eb;
+    font-weight: 600;
+}
+
+/* Filters */
+.btbi-filters {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 12px 0;
+    flex-wrap: wrap;
+}
+
+.btbi-filters select,
+.btbi-filters input[type="date"] {
+    padding: 4px 8px;
+}
+
+/* Tables */
+.btbi-table {
+    margin-top: 12px;
+}
+
+.btbi-table th {
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #555;
+    letter-spacing: 0.3px;
+}
+
+.btbi-table td {
+    vertical-align: middle;
+}
+
+.btbi-table code {
+    font-size: 12px;
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+/* Channel badges */
+.btbi-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.btbi-badge--seo_organic {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.btbi-badge--maps {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.btbi-badge--direct,
+.btbi-badge--direct_wom,
+.btbi-badge--direct_returning {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.btbi-badge--staff_phone {
+    background: #fff7ed;
+    color: #9a3412;
+}
+
+.btbi-badge--paid_google,
+.btbi-badge--paid_microsoft {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.btbi-badge--social {
+    background: #f3e8ff;
+    color: #6b21a8;
+}
+
+.btbi-badge--email {
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.btbi-badge--ai {
+    background: #fce7f3;
+    color: #9d174d;
+}
+
+.btbi-badge--referral {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+/* Severity badges */
+.btbi-severity--info {
+    color: #2563eb;
+}
+
+.btbi-severity--warning {
+    color: #d97706;
+}
+
+.btbi-severity--error {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+/* Pagination */
+.btbi-pagination {
+    margin: 16px 0;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.btbi-pagination button {
+    padding: 4px 12px;
+}
+
+/* Empty state */
+.btbi-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #666;
+    background: #f9fafb;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+
+.btbi-note {
+    color: #666;
+    font-style: italic;
+}
+
+/* Settings form */
+.btbi-wrap .form-table th {
+    width: 220px;
+}

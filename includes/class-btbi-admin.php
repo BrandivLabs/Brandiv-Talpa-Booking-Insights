@@ -1,0 +1,145 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+class BTBI_Admin {
+
+    public static function init() {
+        add_action( 'admin_menu', array( __CLASS__, 'register_menus' ) );
+        add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+        add_action( 'rest_api_init', array( __CLASS__, 'register_rest_routes' ) );
+    }
+
+    public static function register_menus() {
+        $cap = 'btbi_view_stats';
+
+        add_menu_page(
+            __( 'Booking Insights', 'btbi' ),
+            __( 'Booking Insights', 'btbi' ),
+            $cap,
+            'btbi-overview',
+            array( __CLASS__, 'render_overview' ),
+            'dashicons-chart-area',
+            30
+        );
+
+        add_submenu_page( 'btbi-overview', __( 'Overview', 'btbi' ), __( 'Overview', 'btbi' ), $cap, 'btbi-overview', array( __CLASS__, 'render_overview' ) );
+        add_submenu_page( 'btbi-overview', __( 'Abandoned Bookings', 'btbi' ), __( 'Abandoned', 'btbi' ), $cap, 'btbi-abandoned', array( __CLASS__, 'render_abandoned' ) );
+        add_submenu_page( 'btbi-overview', __( 'Recovered Bookings', 'btbi' ), __( 'Recovered', 'btbi' ), $cap, 'btbi-recovered', array( __CLASS__, 'render_recovered' ) );
+        add_submenu_page( 'btbi-overview', __( 'Lost Leads', 'btbi' ), __( 'Lost Leads', 'btbi' ), $cap, 'btbi-lost', array( __CLASS__, 'render_lost' ) );
+        add_submenu_page( 'btbi-overview', __( 'Google Search Leads', 'btbi' ), __( 'Google Search', 'btbi' ), $cap, 'btbi-search', array( __CLASS__, 'render_search' ) );
+        add_submenu_page( 'btbi-overview', __( 'Direct Leads', 'btbi' ), __( 'Direct Leads', 'btbi' ), $cap, 'btbi-direct', array( __CLASS__, 'render_direct' ) );
+        add_submenu_page( 'btbi-overview', __( 'All Bookings', 'btbi' ), __( 'All Bookings', 'btbi' ), $cap, 'btbi-bookings', array( __CLASS__, 'render_bookings' ) );
+        add_submenu_page( 'btbi-overview', __( 'Logs', 'btbi' ), __( 'Logs', 'btbi' ), $cap, 'btbi-logs', array( __CLASS__, 'render_logs' ) );
+
+        // Settings: admin only
+        add_submenu_page( 'btbi-overview', __( 'Settings', 'btbi' ), __( 'Settings', 'btbi' ), 'btbi_manage', 'btbi-settings', array( __CLASS__, 'render_settings' ) );
+    }
+
+    public static function enqueue( $hook ) {
+        if ( strpos( $hook, 'btbi-' ) === false ) {
+            return;
+        }
+
+        wp_enqueue_style( 'btbi-admin', BTBI_URL . 'assets/css/admin.css', array(), BTBI_VERSION );
+
+        if ( strpos( $hook, 'btbi-overview' ) !== false ) {
+            wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.min.js', array(), '4.4.7', true );
+            wp_enqueue_script( 'btbi-dashboard', BTBI_URL . 'assets/js/dashboard.js', array( 'btbi-chartjs' ), BTBI_VERSION, true );
+            wp_localize_script( 'btbi-dashboard', 'btbiAdmin', array(
+                'restUrl' => rest_url( 'btbi/v1/' ),
+                'nonce'   => wp_create_nonce( 'wp_rest' ),
+            ) );
+        }
+
+        wp_enqueue_script( 'btbi-screens', BTBI_URL . 'assets/js/screens.js', array(), BTBI_VERSION, true );
+        wp_localize_script( 'btbi-screens', 'btbiAdmin', array(
+            'restUrl' => rest_url( 'btbi/v1/' ),
+            'nonce'   => wp_create_nonce( 'wp_rest' ),
+        ) );
+    }
+
+    // Screen renderers — load templates
+    public static function render_overview()  { self::load_template( 'overview' ); }
+    public static function render_abandoned() { self::load_template( 'abandoned' ); }
+    public static function render_recovered() { self::load_template( 'recovered' ); }
+    public static function render_lost()      { self::load_template( 'lost-leads' ); }
+    public static function render_search()    { self::load_template( 'google-search' ); }
+    public static function render_direct()    { self::load_template( 'direct-leads' ); }
+    public static function render_bookings()  { self::load_template( 'all-bookings' ); }
+    public static function render_logs()      { self::load_template( 'logs' ); }
+    public static function render_settings()  { self::load_template( 'settings' ); }
+
+    private static function load_template( $name ) {
+        $file = BTBI_DIR . "templates/{$name}.php";
+        if ( file_exists( $file ) ) {
+            include $file;
+        }
+    }
+
+    // REST endpoints for admin data
+    public static function register_rest_routes() {
+        $admin_args = array(
+            'permission_callback' => function () {
+                return current_user_can( 'btbi_view_stats' );
+            },
+        );
+
+        register_rest_route( 'btbi/v1', '/logs', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_logs' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/recent-events', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_recent_events' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/overview-quick', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_overview_quick' ),
+        ) ) );
+    }
+
+    public static function rest_logs( $request ) {
+        $result = BTBI_Logger::query( array(
+            'type'     => $request->get_param( 'type' ),
+            'severity' => $request->get_param( 'severity' ),
+            'from'     => $request->get_param( 'from' ),
+            'to'       => $request->get_param( 'to' ),
+            'page'     => $request->get_param( 'page' ),
+            'per_page' => $request->get_param( 'per_page' ),
+        ) );
+        return new WP_REST_Response( $result, 200 );
+    }
+
+    public static function rest_overview_quick( $request ) {
+        global $wpdb;
+        $table = btbi_table( 'sessions' );
+        $row = $wpdb->get_row(
+            "SELECT COUNT(*) as visits,
+                    SUM(appt_clicks) as appt_clicks,
+                    SUM(popup_opens) as popup_opens,
+                    SUM(widget_interactions) as widget_interactions
+             FROM {$table}" // phpcs:ignore WordPress.DB.PreparedSQL
+        );
+        return new WP_REST_Response( array(
+            'visits'              => (int) ( $row->visits ?? 0 ),
+            'appt_clicks'         => (int) ( $row->appt_clicks ?? 0 ),
+            'popup_opens'         => (int) ( $row->popup_opens ?? 0 ),
+            'widget_interactions' => (int) ( $row->widget_interactions ?? 0 ),
+        ), 200 );
+    }
+
+    public static function rest_recent_events( $request ) {
+        global $wpdb;
+        $limit = min( 500, max( 10, intval( $request->get_param( 'limit' ) ?: 100 ) ) );
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT e.created_at, LEFT(e.session_key, 8) as sid_short, e.type, e.path, e.label, e.value
+             FROM " . btbi_table( 'events' ) . " e
+             ORDER BY e.created_at DESC
+             LIMIT %d",
+            $limit
+        ) );
+        return new WP_REST_Response( $rows, 200 );
+    }
+}
