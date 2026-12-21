@@ -1,47 +1,58 @@
 <?php defined( 'ABSPATH' ) || exit; ?>
 <div class="wrap btbi-wrap">
-    <h1><?php esc_html_e( 'Booking Insights — Abandoned Bookings', 'btbi' ); ?></h1>
-    <p class="description"><?php esc_html_e( 'Visitors who started booking but did not complete. Full screen coming in Phase 3.', 'btbi' ); ?></p>
-
-    <?php
-    global $wpdb;
-    $table = btbi_table( 'sessions' );
-    $count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE lead_status = 'abandoned'" ); // phpcs:ignore
-    $recent = $wpdb->get_results(
-        "SELECT session_key, started_at, landing_path, source_name, channel_sub, popup_ms, last_seen
-         FROM {$table} WHERE lead_status = 'abandoned' ORDER BY started_at DESC LIMIT 50" // phpcs:ignore
-    );
-    ?>
-
-    <div class="btbi-kpi-row">
-        <div class="btbi-kpi"><span class="btbi-kpi__label"><?php esc_html_e( 'Total Abandoned', 'btbi' ); ?></span><span class="btbi-kpi__value"><?php echo esc_html( $count ); ?></span></div>
+    <div class="btbi-header">
+        <h1><?php esc_html_e( 'Abandoned Bookings', 'btbi' ); ?></h1>
+        <div class="btbi-controls">
+            <select id="btbi-preset">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="custom">Custom</option>
+            </select>
+            <input type="date" id="btbi-from" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d', strtotime( '-30 days' ) ) ); ?>">
+            <input type="date" id="btbi-to" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>">
+        </div>
     </div>
 
-    <table class="btbi-table widefat striped">
+    <div class="btbi-kpi-row" id="btbi-kpis">
+        <div class="btbi-kpi btbi-kpi--orange"><span class="btbi-kpi__label"><?php esc_html_e( 'Total Abandoned', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-total">—</span></div>
+        <div class="btbi-kpi btbi-kpi--green"><span class="btbi-kpi__label"><?php esc_html_e( 'Recovery Rate', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-rate">—</span></div>
+        <div class="btbi-kpi"><span class="btbi-kpi__label"><?php esc_html_e( 'Avg Time in Popup', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-popup">—</span></div>
+        <div class="btbi-kpi"><span class="btbi-kpi__label"><?php esc_html_e( 'Top Abandoning Page', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-page" style="font-size:14px;">—</span></div>
+    </div>
+
+    <div class="btbi-filters">
+        <select id="btbi-channel-filter">
+            <option value=""><?php esc_html_e( 'All Channels', 'btbi' ); ?></option>
+            <option value="seo_organic">SEO (Organic)</option>
+            <option value="maps">Maps</option>
+            <option value="direct">Direct</option>
+            <option value="social">Social</option>
+            <option value="paid_google">Google Ads</option>
+            <option value="referral">Referral</option>
+        </select>
+        <select id="btbi-status-filter">
+            <option value=""><?php esc_html_e( 'All Statuses', 'btbi' ); ?></option>
+            <option value="abandoned"><?php esc_html_e( 'Abandoned', 'btbi' ); ?></option>
+            <option value="recovered"><?php esc_html_e( 'Recovered', 'btbi' ); ?></option>
+            <option value="lost"><?php esc_html_e( 'Lost', 'btbi' ); ?></option>
+        </select>
+    </div>
+
+    <table class="btbi-table widefat striped" id="btbi-leads-table">
         <thead>
             <tr>
                 <th><?php esc_html_e( 'Date', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Session', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Source', 'btbi' ); ?></th>
+                <th><?php esc_html_e( 'Visitor', 'btbi' ); ?></th>
+                <th><?php esc_html_e( 'Source / Channel', 'btbi' ); ?></th>
                 <th><?php esc_html_e( 'Landing Page', 'btbi' ); ?></th>
+                <th><?php esc_html_e( 'Pages', 'btbi' ); ?></th>
                 <th><?php esc_html_e( 'Time in Popup', 'btbi' ); ?></th>
                 <th><?php esc_html_e( 'Last Seen', 'btbi' ); ?></th>
+                <th><?php esc_html_e( 'Status', 'btbi' ); ?></th>
             </tr>
         </thead>
-        <tbody>
-            <?php foreach ( $recent as $row ) : ?>
-            <tr>
-                <td><?php echo esc_html( $row->started_at ); ?></td>
-                <td><code><?php echo esc_html( substr( $row->session_key, 0, 8 ) ); ?></code></td>
-                <td><span class="btbi-badge btbi-badge--<?php echo esc_attr( $row->channel_sub ); ?>"><?php echo esc_html( BTBI_Source::channel_sub_label( $row->channel_sub ) ); ?></span></td>
-                <td><?php echo esc_html( $row->landing_path ); ?></td>
-                <td><?php echo esc_html( $row->popup_ms ? gmdate( 'i:s', (int) ( $row->popup_ms / 1000 ) ) : '—' ); ?></td>
-                <td><?php echo esc_html( human_time_diff( strtotime( $row->last_seen ) ) . ' ago' ); ?></td>
-            </tr>
-            <?php endforeach; ?>
-            <?php if ( empty( $recent ) ) : ?>
-            <tr><td colspan="6"><?php esc_html_e( 'No abandoned bookings yet.', 'btbi' ); ?></td></tr>
-            <?php endif; ?>
-        </tbody>
+        <tbody></tbody>
     </table>
+    <div class="btbi-pagination" id="btbi-pagination"></div>
 </div>

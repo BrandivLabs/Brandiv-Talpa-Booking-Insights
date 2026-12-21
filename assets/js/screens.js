@@ -20,7 +20,470 @@
     }).then(function (r) { return r.json(); });
   }
 
-  // --- Logs screen ---
+  function esc(str) {
+    var div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  function formatMs(ms) {
+    if (!ms) return '—';
+    var secs = Math.floor(ms / 1000);
+    var m = Math.floor(secs / 60);
+    var s = secs % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function formatEur(cents) {
+    return '€' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function badge(sub) {
+    return '<span class="btbi-badge btbi-badge--' + esc(sub) + '">' + esc(sub) + '</span>';
+  }
+
+  function statusBadge(status) {
+    var cls = { abandoned: 'btbi-kpi--orange', recovered: 'btbi-kpi--green', lost: 'btbi-kpi--red' };
+    var c = cls[status] || '';
+    return '<span class="btbi-badge" style="' +
+      (status === 'abandoned' ? 'background:#fef3c7;color:#92400e;' :
+       status === 'recovered' ? 'background:#dcfce7;color:#166534;' :
+       status === 'lost' ? 'background:#fee2e2;color:#991b1b;' : '') +
+      '">' + esc(status) + '</span>';
+  }
+
+  // --- Shared date controls ---
+  function getDates() {
+    return {
+      from: document.getElementById('btbi-from') ? document.getElementById('btbi-from').value : '',
+      to: document.getElementById('btbi-to') ? document.getElementById('btbi-to').value : ''
+    };
+  }
+
+  function setupDateControls(loadFn) {
+    var preset = document.getElementById('btbi-preset');
+    var fromEl = document.getElementById('btbi-from');
+    var toEl = document.getElementById('btbi-to');
+
+    if (preset) {
+      preset.addEventListener('change', function () {
+        if (this.value === 'custom') return;
+        var d = new Date();
+        toEl.value = d.toISOString().slice(0, 10);
+        d.setDate(d.getDate() - parseInt(this.value));
+        fromEl.value = d.toISOString().slice(0, 10);
+        loadFn();
+      });
+    }
+    if (fromEl) fromEl.addEventListener('change', function () { if (preset) preset.value = 'custom'; loadFn(); });
+    if (toEl) toEl.addEventListener('change', function () { if (preset) preset.value = 'custom'; loadFn(); });
+  }
+
+  function renderPagination(data, loadFn, currentPage) {
+    var pag = document.getElementById('btbi-pagination');
+    if (!pag) return;
+    pag.innerHTML = 'Page ' + data.page + ' of ' + data.pages + ' (' + data.total + ' total)';
+
+    if (data.page > 1) {
+      var prev = document.createElement('button');
+      prev.className = 'button';
+      prev.textContent = 'Previous';
+      prev.onclick = function () { loadFn(data.page - 1); };
+      pag.prepend(prev);
+    }
+    if (data.page < data.pages) {
+      var next = document.createElement('button');
+      next.className = 'button';
+      next.textContent = 'Next';
+      next.onclick = function () { loadFn(data.page + 1); };
+      pag.append(next);
+    }
+  }
+
+  // ==========================================
+  // ABANDONED BOOKINGS SCREEN
+  // ==========================================
+  var abandonedTable = document.querySelector('.btbi-wrap #btbi-leads-table');
+  var isAbandoned = abandonedTable && document.querySelector('h1') &&
+    document.querySelector('h1').textContent.indexOf('Abandoned') !== -1;
+
+  if (isAbandoned) {
+    function loadAbandoned(page) {
+      var dates = getDates();
+      var channel = document.getElementById('btbi-channel-filter') ? document.getElementById('btbi-channel-filter').value : '';
+      var status = document.getElementById('btbi-status-filter') ? document.getElementById('btbi-status-filter').value : '';
+
+      fetchJson('leads/abandoned-kpis', { from: dates.from, to: dates.to }).then(function (k) {
+        document.getElementById('kpi-total').textContent = k.total;
+        document.getElementById('kpi-rate').textContent = k.recovery_rate + '%';
+        document.getElementById('kpi-popup').textContent = formatMs(k.avg_popup_ms);
+        document.getElementById('kpi-page').textContent = k.top_page;
+      });
+
+      fetchJson('leads/abandoned', {
+        from: dates.from, to: dates.to, channel: channel, status: status,
+        page: page || 1, per_page: 25
+      }).then(function (data) {
+        var tbody = abandonedTable.querySelector('tbody');
+        tbody.innerHTML = '';
+        if (!data.rows || data.rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8">No abandoned bookings found.</td></tr>';
+          renderPagination({ page: 1, pages: 1, total: 0 }, loadAbandoned);
+          return;
+        }
+        data.rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + esc(r.started_at) + '</td>' +
+            '<td><code>' + esc(r.session_key ? r.session_key.substr(0, 8) : '') + '</code></td>' +
+            '<td>' + badge(r.channel_sub) + '</td>' +
+            '<td>' + esc(r.landing_path) + '</td>' +
+            '<td>' + esc(String(r.pageviews)) + '</td>' +
+            '<td>' + formatMs(r.popup_ms) + '</td>' +
+            '<td>' + esc(r.last_seen) + '</td>' +
+            '<td>' + statusBadge(r.lead_status) + '</td>';
+          tbody.appendChild(tr);
+        });
+        renderPagination(data, loadAbandoned);
+      });
+    }
+
+    setupDateControls(loadAbandoned);
+    var chFilter = document.getElementById('btbi-channel-filter');
+    var stFilter = document.getElementById('btbi-status-filter');
+    if (chFilter) chFilter.addEventListener('change', function () { loadAbandoned(1); });
+    if (stFilter) stFilter.addEventListener('change', function () { loadAbandoned(1); });
+    loadAbandoned(1);
+  }
+
+  // ==========================================
+  // RECOVERED BOOKINGS SCREEN
+  // ==========================================
+  var isRecovered = abandonedTable && document.querySelector('h1') &&
+    document.querySelector('h1').textContent.indexOf('Recovered') !== -1;
+
+  if (isRecovered) {
+    var recTable = document.getElementById('btbi-leads-table');
+
+    function loadRecovered(page) {
+      var dates = getDates();
+
+      fetchJson('leads/recovered-kpis', { from: dates.from, to: dates.to }).then(function (k) {
+        document.getElementById('kpi-count').textContent = k.count;
+        document.getElementById('kpi-revenue').textContent = formatEur(k.revenue_cents);
+        document.getElementById('kpi-days').textContent = k.avg_days + ' days';
+        document.getElementById('kpi-rate').textContent = k.recovery_rate + '%';
+      });
+
+      fetchJson('leads/recovered', { from: dates.from, to: dates.to, page: page || 1, per_page: 25 }).then(function (data) {
+        var tbody = recTable.querySelector('tbody');
+        tbody.innerHTML = '';
+        if (!data.rows || data.rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8">No recovered bookings found.</td></tr>';
+          renderPagination({ page: 1, pages: 1, total: 0 }, loadRecovered);
+          return;
+        }
+        data.rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + esc(r.started_at) + '</td>' +
+            '<td>' + esc(r.recovery_date) + '</td>' +
+            '<td>' + esc(String(r.days_to_recover || 0)) + '</td>' +
+            '<td>' + badge(r.original_channel || '') + '</td>' +
+            '<td>' + badge(r.return_channel || '') + '</td>' +
+            '<td>' + esc(r.service || '—') + '</td>' +
+            '<td>' + (r.value_cents ? formatEur(r.value_cents) : '—') + '</td>' +
+            '<td>' + esc(r.original_landing || '') + '</td>';
+          tbody.appendChild(tr);
+        });
+        renderPagination(data, loadRecovered);
+      });
+    }
+
+    setupDateControls(loadRecovered);
+    loadRecovered(1);
+  }
+
+  // ==========================================
+  // LOST LEADS SCREEN
+  // ==========================================
+  var isLost = abandonedTable && document.querySelector('h1') &&
+    document.querySelector('h1').textContent.indexOf('Lost') !== -1;
+
+  if (isLost) {
+    var lostTable = document.getElementById('btbi-leads-table');
+
+    function loadLost(page) {
+      var dates = getDates();
+      var channel = document.getElementById('btbi-channel-filter') ? document.getElementById('btbi-channel-filter').value : '';
+
+      fetchJson('leads/lost-kpis', { from: dates.from, to: dates.to }).then(function (k) {
+        document.getElementById('kpi-count').textContent = k.count;
+        document.getElementById('kpi-revenue').textContent = formatEur(k.estimated_lost);
+        document.getElementById('kpi-channel').textContent = k.top_losing_channel;
+        document.getElementById('kpi-page').textContent = k.top_losing_page;
+      });
+
+      fetchJson('leads/lost', {
+        from: dates.from, to: dates.to, channel: channel,
+        page: page || 1, per_page: 25
+      }).then(function (data) {
+        var tbody = lostTable.querySelector('tbody');
+        tbody.innerHTML = '';
+        if (!data.rows || data.rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6">No lost leads found.</td></tr>';
+          renderPagination({ page: 1, pages: 1, total: 0 }, loadLost);
+          return;
+        }
+        data.rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + esc(r.started_at) + '</td>' +
+            '<td>' + badge(r.channel_sub) + '</td>' +
+            '<td>' + esc(r.landing_path) + '</td>' +
+            '<td>' + esc(String(r.pageviews)) + '</td>' +
+            '<td>' + formatMs(r.popup_ms) + '</td>' +
+            '<td>' + esc(String(r.engagement || 0)) + '</td>';
+          tbody.appendChild(tr);
+        });
+        renderPagination(data, loadLost);
+      });
+    }
+
+    setupDateControls(loadLost);
+    var lostChFilter = document.getElementById('btbi-channel-filter');
+    if (lostChFilter) lostChFilter.addEventListener('change', function () { loadLost(1); });
+    loadLost(1);
+  }
+
+  // ==========================================
+  // GOOGLE SEARCH LEADS SCREEN
+  // ==========================================
+  var isSearch = document.querySelector('h1') &&
+    document.querySelector('h1').textContent.indexOf('Google Search') !== -1 &&
+    document.getElementById('btbi-leads-table');
+
+  if (isSearch) {
+    var searchTable = document.getElementById('btbi-leads-table');
+    var searchPages = document.getElementById('btbi-search-pages');
+
+    function loadSearch(page) {
+      var dates = getDates();
+
+      fetchJson('leads/search-kpis', { from: dates.from, to: dates.to }).then(function (k) {
+        document.getElementById('kpi-visits').textContent = k.visits;
+        document.getElementById('kpi-bookings').textContent = k.bookings;
+        document.getElementById('kpi-revenue').textContent = formatEur(k.revenue_cents);
+        document.getElementById('kpi-rate').textContent = k.conversion_rate + '%';
+      });
+
+      if (searchPages) {
+        fetchJson('leads/search-pages', { from: dates.from, to: dates.to }).then(function (rows) {
+          var tbody = searchPages.querySelector('tbody');
+          tbody.innerHTML = '';
+          if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7">No landing page data yet.</td></tr>';
+            return;
+          }
+          rows.forEach(function (r) {
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td>' + esc(r.page) + '</td>' +
+              '<td>' + esc(String(r.visits)) + '</td>' +
+              '<td>' + esc(String(r.appt_clicks)) + '</td>' +
+              '<td>' + esc(String(r.intents)) + '</td>' +
+              '<td>' + esc(String(r.bookings)) + '</td>' +
+              '<td>' + (r.revenue_cents ? formatEur(r.revenue_cents) : '€0.00') + '</td>' +
+              '<td>' + esc(String(r.conversion || 0)) + '%</td>';
+            tbody.appendChild(tr);
+          });
+        });
+      }
+
+      fetchJson('leads/search', { from: dates.from, to: dates.to, page: page || 1, per_page: 25 }).then(function (data) {
+        var tbody = searchTable.querySelector('tbody');
+        tbody.innerHTML = '';
+        if (!data.rows || data.rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9">No organic search sessions found.</td></tr>';
+          renderPagination({ page: 1, pages: 1, total: 0 }, loadSearch);
+          return;
+        }
+        data.rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + esc(r.started_at) + '</td>' +
+            '<td>' + esc(r.source_name) + '</td>' +
+            '<td>' + esc(r.landing_path) + '</td>' +
+            '<td>' + esc(String(r.pageviews)) + '</td>' +
+            '<td>' + esc(String(r.appt_clicks)) + '</td>' +
+            '<td>' + esc(String(r.popup_opens)) + '</td>' +
+            '<td>' + esc(String(r.widget_interactions)) + '</td>' +
+            '<td>' + (r.booking_intent == 1 ? '✓' : '') + '</td>' +
+            '<td>' + statusBadge(r.lead_status) + '</td>';
+          tbody.appendChild(tr);
+        });
+        renderPagination(data, loadSearch);
+      });
+    }
+
+    setupDateControls(loadSearch);
+    loadSearch(1);
+  }
+
+  // ==========================================
+  // DIRECT LEADS SCREEN
+  // ==========================================
+  var isDirect = document.querySelector('h1') &&
+    document.querySelector('h1').textContent.indexOf('Direct Leads') !== -1 &&
+    document.getElementById('btbi-leads-table');
+
+  if (isDirect) {
+    var directTable = document.getElementById('btbi-leads-table');
+    var breakdownTable = document.getElementById('btbi-breakdown-table');
+
+    function loadDirect(page) {
+      var dates = getDates();
+      var channel = document.getElementById('btbi-channel-filter') ? document.getElementById('btbi-channel-filter').value : '';
+
+      fetchJson('leads/direct-kpis', { from: dates.from, to: dates.to }).then(function (k) {
+        document.getElementById('kpi-visits').textContent = k.visits;
+        document.getElementById('kpi-bookings').textContent = k.bookings;
+        document.getElementById('kpi-revenue').textContent = formatEur(k.revenue_cents);
+        document.getElementById('kpi-rate').textContent = k.conversion_rate + '%';
+      });
+
+      if (breakdownTable) {
+        fetchJson('leads/direct-breakdown', { from: dates.from, to: dates.to }).then(function (rows) {
+          var tbody = breakdownTable.querySelector('tbody');
+          tbody.innerHTML = '';
+          if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4">No data yet.</td></tr>';
+            return;
+          }
+          rows.forEach(function (r) {
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td>' + badge(r.channel_sub) + '</td>' +
+              '<td>' + esc(String(r.visits)) + '</td>' +
+              '<td>' + esc(String(r.appt_clicks)) + '</td>' +
+              '<td>' + esc(String(r.intents)) + '</td>';
+            tbody.appendChild(tr);
+          });
+        });
+      }
+
+      fetchJson('leads/direct', {
+        from: dates.from, to: dates.to, channel: channel,
+        page: page || 1, per_page: 25
+      }).then(function (data) {
+        var tbody = directTable.querySelector('tbody');
+        tbody.innerHTML = '';
+        if (!data.rows || data.rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9">No direct sessions found.</td></tr>';
+          renderPagination({ page: 1, pages: 1, total: 0 }, loadDirect);
+          return;
+        }
+        data.rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + esc(r.started_at) + '</td>' +
+            '<td>' + badge(r.channel_sub) + '</td>' +
+            '<td>' + esc(r.landing_path) + '</td>' +
+            '<td>' + esc(String(r.pageviews)) + '</td>' +
+            '<td>' + esc(String(r.appt_clicks)) + '</td>' +
+            '<td>' + esc(String(r.popup_opens)) + '</td>' +
+            '<td>' + esc(String(r.widget_interactions)) + '</td>' +
+            '<td>' + (r.booking_intent == 1 ? '✓' : '') + '</td>' +
+            '<td>' + statusBadge(r.lead_status) + '</td>';
+          tbody.appendChild(tr);
+        });
+        renderPagination(data, loadDirect);
+      });
+    }
+
+    setupDateControls(loadDirect);
+    var directChFilter = document.getElementById('btbi-channel-filter');
+    if (directChFilter) directChFilter.addEventListener('change', function () { loadDirect(1); });
+    loadDirect(1);
+  }
+
+  // ==========================================
+  // ALL BOOKINGS SCREEN
+  // ==========================================
+  var isBookings = document.querySelector('h1') &&
+    document.querySelector('h1').textContent.indexOf('All Bookings') !== -1 &&
+    document.getElementById('btbi-leads-table');
+
+  if (isBookings) {
+    var bookingsTable = document.getElementById('btbi-leads-table');
+    var hasPii = bookingsTable.querySelector('th') &&
+      bookingsTable.querySelectorAll('thead th').length > 7;
+
+    function loadBookings(page) {
+      var dates = getDates();
+      var channel = document.getElementById('btbi-channel-filter') ? document.getElementById('btbi-channel-filter').value : '';
+      var search = document.getElementById('btbi-search') ? document.getElementById('btbi-search').value : '';
+      var perPage = document.getElementById('btbi-per-page') ? document.getElementById('btbi-per-page').value : 25;
+
+      fetchJson('leads/bookings-kpis', { from: dates.from, to: dates.to }).then(function (k) {
+        document.getElementById('kpi-total').textContent = k.total;
+        document.getElementById('kpi-revenue').textContent = formatEur(k.revenue_cents);
+        document.getElementById('kpi-avg').textContent = formatEur(k.avg_value);
+        document.getElementById('kpi-service').textContent = k.top_service;
+      });
+
+      fetchJson('leads/bookings', {
+        from: dates.from, to: dates.to, channel: channel, search: search,
+        page: page || 1, per_page: perPage
+      }).then(function (data) {
+        var tbody = bookingsTable.querySelector('tbody');
+        tbody.innerHTML = '';
+        if (!data.rows || data.rows.length === 0) {
+          var colCount = data.has_pii ? 8 : 7;
+          tbody.innerHTML = '<tr><td colspan="' + colCount + '">No bookings found. Import bookings from Doctena in Settings.</td></tr>';
+          renderPagination({ page: 1, pages: 1, total: 0 }, loadBookings);
+          return;
+        }
+        data.rows.forEach(function (r) {
+          var tr = document.createElement('tr');
+          var html = '<td>' + esc(r.booked_at) + '</td>';
+          if (data.has_pii) {
+            html += '<td><strong>' + esc(r.customer_name || '') + '</strong><br>' +
+              '<span style="color:#999;">' + esc(r.customer_email || '') + '</span><br>' +
+              '<span style="color:#999;">' + esc(r.customer_phone || '') + '</span></td>';
+          }
+          html += '<td>' + esc(r.service) + (r.service_category ? '<br><span style="color:#999;">' + esc(r.service_category) + '</span>' : '') + '</td>' +
+            '<td>' + esc(r.practitioner || '—') + '</td>' +
+            '<td>' + formatEur(r.value_cents || 0) + '</td>' +
+            '<td>' + badge(r.channel_sub || r.channel_group || '') + '</td>' +
+            '<td>' + esc(r.heard_about_us || '—') + '</td>' +
+            '<td>' + esc(r.landing_path || '—') + '</td>';
+          tr.innerHTML = html;
+          tbody.appendChild(tr);
+        });
+        renderPagination(data, loadBookings);
+      });
+    }
+
+    setupDateControls(loadBookings);
+    var bkChFilter = document.getElementById('btbi-channel-filter');
+    var bkPerPage = document.getElementById('btbi-per-page');
+    var bkSearch = document.getElementById('btbi-search');
+    if (bkChFilter) bkChFilter.addEventListener('change', function () { loadBookings(1); });
+    if (bkPerPage) bkPerPage.addEventListener('change', function () { loadBookings(1); });
+    if (bkSearch) {
+      var searchTimer;
+      bkSearch.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () { loadBookings(1); }, 400);
+      });
+    }
+    loadBookings(1);
+  }
+
+  // ==========================================
+  // LOGS SCREEN (existing)
+  // ==========================================
   var logsTable = document.getElementById('btbi-logs-table');
   if (logsTable) {
     var currentType = '';
@@ -57,7 +520,6 @@
           tbody.appendChild(tr);
         });
 
-        // Pagination
         var pag = document.getElementById('btbi-log-pagination');
         if (pag) {
           pag.innerHTML = 'Page ' + data.page + ' of ' + data.pages;
@@ -79,7 +541,6 @@
       });
     }
 
-    // Tab clicks
     var tabs = document.querySelectorAll('#btbi-log-tabs .btbi-tab');
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
@@ -91,7 +552,6 @@
       });
     });
 
-    // Filter button
     var filterBtn = document.getElementById('btbi-log-filter');
     if (filterBtn) {
       filterBtn.addEventListener('click', function () {
@@ -100,7 +560,6 @@
       });
     }
 
-    // Load recent events
     var eventsTable = document.getElementById('btbi-events-table');
     if (eventsTable) {
       fetchJson('stats/recent-events', { limit: 100 }).then(function (rows) {
@@ -124,13 +583,6 @@
       });
     }
 
-    // Initial load
     loadLogs();
-  }
-
-  function esc(str) {
-    var div = document.createElement('div');
-    div.textContent = str || '';
-    return div.innerHTML;
   }
 })();

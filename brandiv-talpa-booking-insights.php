@@ -25,6 +25,7 @@ require_once BTBI_DIR . 'includes/class-btbi-sessions.php';
 require_once BTBI_DIR . 'includes/class-btbi-settings.php';
 require_once BTBI_DIR . 'includes/class-btbi-tracker.php';
 require_once BTBI_DIR . 'includes/class-btbi-stats.php';
+require_once BTBI_DIR . 'includes/class-btbi-leads.php';
 require_once BTBI_DIR . 'includes/class-btbi-cron.php';
 require_once BTBI_DIR . 'includes/class-btbi-admin.php';
 require_once BTBI_DIR . 'includes/class-btbi-install.php';

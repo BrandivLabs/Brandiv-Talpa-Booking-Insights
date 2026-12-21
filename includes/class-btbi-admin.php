@@ -145,6 +145,64 @@ class BTBI_Admin {
             'methods'  => 'GET',
             'callback' => array( __CLASS__, 'rest_export_csv' ),
         ) ) );
+
+        // Lead screens
+        register_rest_route( 'btbi/v1', '/leads/abandoned', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_abandoned' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/abandoned-kpis', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_abandoned_kpis' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/recovered', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_recovered' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/recovered-kpis', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_recovered_kpis' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/lost', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_lost' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/lost-kpis', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_lost_kpis' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/search', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_search_leads' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/search-kpis', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_search_kpis' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/search-pages', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_search_pages' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/direct', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_direct_leads' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/direct-kpis', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_direct_kpis' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/direct-breakdown', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_direct_breakdown' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/bookings', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_all_bookings' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/bookings-kpis', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_bookings_kpis' ),
+        ) ) );
     }
 
     public static function rest_logs( $request ) {
@@ -252,6 +310,102 @@ class BTBI_Admin {
         }
         fclose( $out );
         exit;
+    }
+
+    // --- Lead screen REST callbacks ---
+
+    public static function rest_abandoned( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::abandoned( $from, $to, array(
+            'channel'  => $request->get_param( 'channel' ),
+            'status'   => $request->get_param( 'status' ),
+            'page'     => $request->get_param( 'page' ),
+            'per_page' => $request->get_param( 'per_page' ),
+        ) ), 200 );
+    }
+
+    public static function rest_abandoned_kpis( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::abandoned_kpis( $from, $to ), 200 );
+    }
+
+    public static function rest_recovered( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::recovered( $from, $to, array(
+            'page'     => $request->get_param( 'page' ),
+            'per_page' => $request->get_param( 'per_page' ),
+        ) ), 200 );
+    }
+
+    public static function rest_recovered_kpis( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::recovered_kpis( $from, $to ), 200 );
+    }
+
+    public static function rest_lost( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::lost( $from, $to, array(
+            'channel'  => $request->get_param( 'channel' ),
+            'page'     => $request->get_param( 'page' ),
+            'per_page' => $request->get_param( 'per_page' ),
+        ) ), 200 );
+    }
+
+    public static function rest_lost_kpis( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::lost_kpis( $from, $to ), 200 );
+    }
+
+    public static function rest_search_leads( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::search_leads( $from, $to, array(
+            'page'     => $request->get_param( 'page' ),
+            'per_page' => $request->get_param( 'per_page' ),
+        ) ), 200 );
+    }
+
+    public static function rest_search_kpis( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::search_kpis( $from, $to ), 200 );
+    }
+
+    public static function rest_search_pages( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::search_landing_pages( $from, $to ), 200 );
+    }
+
+    public static function rest_direct_leads( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::direct_leads( $from, $to, array(
+            'channel'  => $request->get_param( 'channel' ),
+            'page'     => $request->get_param( 'page' ),
+            'per_page' => $request->get_param( 'per_page' ),
+        ) ), 200 );
+    }
+
+    public static function rest_direct_kpis( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::direct_kpis( $from, $to ), 200 );
+    }
+
+    public static function rest_direct_breakdown( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::direct_subchannel_breakdown( $from, $to ), 200 );
+    }
+
+    public static function rest_all_bookings( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::all_bookings( $from, $to, array(
+            'channel'  => $request->get_param( 'channel' ),
+            'search'   => $request->get_param( 'search' ),
+            'page'     => $request->get_param( 'page' ),
+            'per_page' => $request->get_param( 'per_page' ),
+        ) ), 200 );
+    }
+
+    public static function rest_bookings_kpis( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::bookings_kpis( $from, $to ), 200 );
     }
 
     public static function rest_recent_events( $request ) {

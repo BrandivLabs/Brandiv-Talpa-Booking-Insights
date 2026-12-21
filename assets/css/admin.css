@@ -411,6 +411,38 @@
     }
 }
 
+/* Status badges */
+.btbi-status--abandoned {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.btbi-status--recovered {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.btbi-status--lost {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.btbi-status--visitor {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.btbi-status--intent {
+    background: #e0f2fe;
+    color: #075985;
+}
+
+/* Lead screen filters */
+.btbi-filters input[type="text"] {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
 /* Settings form */
 .btbi-wrap .form-table th {
     width: 220px;
