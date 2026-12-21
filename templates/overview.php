@@ -1,42 +1,121 @@
 <?php defined( 'ABSPATH' ) || exit; ?>
 <div class="wrap btbi-wrap">
-    <h1><?php esc_html_e( 'Booking Insights — Overview', 'btbi' ); ?></h1>
-    <p class="description"><?php esc_html_e( 'Full dashboard coming in Phase 2. Tracking is active — check the Logs tab to see incoming events.', 'btbi' ); ?></p>
-
-    <div class="btbi-kpi-row" id="btbi-overview-kpis">
-        <div class="btbi-kpi btbi-kpi--blue">
-            <span class="btbi-kpi__label"><?php esc_html_e( 'Total Visits', 'btbi' ); ?></span>
-            <span class="btbi-kpi__value" id="kpi-visits">—</span>
-        </div>
-        <div class="btbi-kpi">
-            <span class="btbi-kpi__label"><?php esc_html_e( 'Appointment Clicks', 'btbi' ); ?></span>
-            <span class="btbi-kpi__value" id="kpi-clicks">—</span>
-        </div>
-        <div class="btbi-kpi">
-            <span class="btbi-kpi__label"><?php esc_html_e( 'Popup Opens', 'btbi' ); ?></span>
-            <span class="btbi-kpi__value" id="kpi-popups">—</span>
-        </div>
-        <div class="btbi-kpi">
-            <span class="btbi-kpi__label"><?php esc_html_e( 'Started Booking', 'btbi' ); ?></span>
-            <span class="btbi-kpi__value" id="kpi-interactions">—</span>
+    <div class="btbi-header">
+        <h1><?php esc_html_e( 'Booking Insights', 'btbi' ); ?></h1>
+        <div class="btbi-controls">
+            <select id="btbi-preset">
+                <option value="7"><?php esc_html_e( 'Last 7 days', 'btbi' ); ?></option>
+                <option value="30" selected><?php esc_html_e( 'Last 30 days', 'btbi' ); ?></option>
+                <option value="this_month"><?php esc_html_e( 'This month', 'btbi' ); ?></option>
+                <option value="last_month"><?php esc_html_e( 'Last month', 'btbi' ); ?></option>
+                <option value="90"><?php esc_html_e( 'Last 90 days', 'btbi' ); ?></option>
+                <option value="this_year"><?php esc_html_e( 'This year', 'btbi' ); ?></option>
+                <option value="custom"><?php esc_html_e( 'Custom', 'btbi' ); ?></option>
+            </select>
+            <input type="date" id="btbi-from" class="btbi-date-input" />
+            <input type="date" id="btbi-to" class="btbi-date-input" />
+            <select id="btbi-group">
+                <option value="day"><?php esc_html_e( 'Day', 'btbi' ); ?></option>
+                <option value="week"><?php esc_html_e( 'Week', 'btbi' ); ?></option>
+                <option value="month"><?php esc_html_e( 'Month', 'btbi' ); ?></option>
+            </select>
+            <label class="btbi-toggle">
+                <input type="checkbox" id="btbi-compare" />
+                <?php esc_html_e( 'Compare', 'btbi' ); ?>
+            </label>
+            <button class="button" id="btbi-apply"><?php esc_html_e( 'Apply', 'btbi' ); ?></button>
+            <button class="button" id="btbi-export-csv"><?php esc_html_e( 'Export CSV', 'btbi' ); ?></button>
         </div>
     </div>
 
-    <p class="btbi-note"><?php esc_html_e( 'These numbers update in real time from the tracking tables. Full charts, funnel and revenue breakdown will be built in Phase 2.', 'btbi' ); ?></p>
-</div>
+    <!-- KPI Tiles -->
+    <div class="btbi-kpi-row" id="btbi-kpis">
+        <div class="btbi-kpi btbi-kpi--blue" data-group="seo_maps">
+            <span class="btbi-kpi__label"><?php esc_html_e( 'SEO & MAPS', 'btbi' ); ?></span>
+            <span class="btbi-kpi__value" id="kpi-seo-rev">&euro;0</span>
+            <span class="btbi-kpi__sub" id="kpi-seo-cnt">0 <?php esc_html_e( 'bookings', 'btbi' ); ?></span>
+            <span class="btbi-kpi__change" id="kpi-seo-change"></span>
+        </div>
+        <div class="btbi-kpi" data-group="direct">
+            <span class="btbi-kpi__dot btbi-dot--dark"></span>
+            <span class="btbi-kpi__label"><?php esc_html_e( 'DIRECT', 'btbi' ); ?></span>
+            <span class="btbi-kpi__value" id="kpi-direct-rev">&euro;0</span>
+            <span class="btbi-kpi__sub" id="kpi-direct-cnt">0 <?php esc_html_e( 'bookings', 'btbi' ); ?></span>
+            <span class="btbi-kpi__change" id="kpi-direct-change"></span>
+        </div>
+        <div class="btbi-kpi" data-group="staff_phone">
+            <span class="btbi-kpi__dot btbi-dot--orange"></span>
+            <span class="btbi-kpi__label"><?php esc_html_e( 'STAFF / PHONE', 'btbi' ); ?></span>
+            <span class="btbi-kpi__value" id="kpi-staff-rev">&euro;0</span>
+            <span class="btbi-kpi__sub" id="kpi-staff-cnt">0 <?php esc_html_e( 'bookings', 'btbi' ); ?></span>
+            <span class="btbi-kpi__change" id="kpi-staff-change"></span>
+        </div>
+        <div class="btbi-kpi" data-group="other">
+            <span class="btbi-kpi__dot btbi-dot--purple"></span>
+            <span class="btbi-kpi__label"><?php esc_html_e( 'OTHER', 'btbi' ); ?></span>
+            <span class="btbi-kpi__value" id="kpi-other-rev">&euro;0</span>
+            <span class="btbi-kpi__sub" id="kpi-other-cnt">0 <?php esc_html_e( 'bookings', 'btbi' ); ?></span>
+            <span class="btbi-kpi__change" id="kpi-other-change"></span>
+        </div>
+    </div>
 
-<script>
-(function () {
-    if (!window.btbiAdmin) return;
-    var url = btbiAdmin.restUrl + 'stats/overview-quick';
-    fetch(url, { headers: { 'X-WP-Nonce': btbiAdmin.nonce } })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-            document.getElementById('kpi-visits').textContent = d.visits || 0;
-            document.getElementById('kpi-clicks').textContent = d.appt_clicks || 0;
-            document.getElementById('kpi-popups').textContent = d.popup_opens || 0;
-            document.getElementById('kpi-interactions').textContent = d.widget_interactions || 0;
-        })
-        .catch(function () { /* silent */ });
-})();
-</script>
+    <!-- Summary row -->
+    <div class="btbi-summary-row">
+        <span id="summary-visits"></span>
+        <span id="summary-clicks"></span>
+        <span id="summary-popups"></span>
+        <span id="summary-interactions"></span>
+        <span id="summary-bookings"></span>
+    </div>
+
+    <!-- Charts grid -->
+    <div class="btbi-grid">
+        <div class="btbi-card btbi-card--wide">
+            <h3><?php esc_html_e( 'Revenue trend', 'btbi' ); ?></h3>
+            <canvas id="chart-revenue" height="280"></canvas>
+        </div>
+        <div class="btbi-card btbi-card--wide">
+            <h3><?php esc_html_e( 'Bookings trend', 'btbi' ); ?></h3>
+            <canvas id="chart-bookings" height="280"></canvas>
+        </div>
+        <div class="btbi-card">
+            <h3><?php esc_html_e( 'Booking funnel', 'btbi' ); ?></h3>
+            <canvas id="chart-funnel" height="300"></canvas>
+        </div>
+        <div class="btbi-card">
+            <h3><?php esc_html_e( 'Conversion rate', 'btbi' ); ?></h3>
+            <canvas id="chart-conversion" height="300"></canvas>
+        </div>
+        <div class="btbi-card">
+            <h3><?php esc_html_e( 'Channels in detail', 'btbi' ); ?></h3>
+            <p class="btbi-card__sub"><?php esc_html_e( 'Bookings and revenue by sub-channel.', 'btbi' ); ?></p>
+            <canvas id="chart-channels" height="320"></canvas>
+        </div>
+        <div class="btbi-card">
+            <h3><?php esc_html_e( 'What customers told us', 'btbi' ); ?></h3>
+            <p class="btbi-card__sub"><?php esc_html_e( 'Answer to "How did you hear about us?" on the booking form.', 'btbi' ); ?></p>
+            <canvas id="chart-heard" height="320"></canvas>
+        </div>
+        <div class="btbi-card btbi-card--wide">
+            <h3><?php esc_html_e( 'Appointment clicks by day and hour', 'btbi' ); ?></h3>
+            <div id="heatmap-container" class="btbi-heatmap"></div>
+        </div>
+        <div class="btbi-card btbi-card--wide">
+            <h3><?php esc_html_e( 'Top landing pages', 'btbi' ); ?></h3>
+            <table class="btbi-table widefat striped" id="table-landing">
+                <thead>
+                    <tr>
+                        <th><?php esc_html_e( 'Page', 'btbi' ); ?></th>
+                        <th><?php esc_html_e( 'Visits', 'btbi' ); ?></th>
+                        <th><?php esc_html_e( 'Organic', 'btbi' ); ?></th>
+                        <th><?php esc_html_e( 'Appt clicks', 'btbi' ); ?></th>
+                        <th><?php esc_html_e( 'Bookings', 'btbi' ); ?></th>
+                        <th><?php esc_html_e( 'Revenue', 'btbi' ); ?></th>
+                        <th><?php esc_html_e( 'Conv %', 'btbi' ); ?></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -42,20 +42,22 @@ class BTBI_Admin {
 
         wp_enqueue_style( 'btbi-admin', BTBI_URL . 'assets/css/admin.css', array(), BTBI_VERSION );
 
-        if ( strpos( $hook, 'btbi-overview' ) !== false ) {
-            wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.min.js', array(), '4.4.7', true );
-            wp_enqueue_script( 'btbi-dashboard', BTBI_URL . 'assets/js/dashboard.js', array( 'btbi-chartjs' ), BTBI_VERSION, true );
-            wp_localize_script( 'btbi-dashboard', 'btbiAdmin', array(
-                'restUrl' => rest_url( 'btbi/v1/' ),
-                'nonce'   => wp_create_nonce( 'wp_rest' ),
-            ) );
-        }
-
-        wp_enqueue_script( 'btbi-screens', BTBI_URL . 'assets/js/screens.js', array(), BTBI_VERSION, true );
-        wp_localize_script( 'btbi-screens', 'btbiAdmin', array(
+        $admin_data = array(
             'restUrl' => rest_url( 'btbi/v1/' ),
             'nonce'   => wp_create_nonce( 'wp_rest' ),
-        ) );
+        );
+
+        $is_overview = strpos( $hook, 'btbi-overview' ) !== false
+                    || $hook === 'toplevel_page_btbi-overview';
+
+        if ( $is_overview ) {
+            wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.umd.js', array(), '4.4.7', true );
+            wp_enqueue_script( 'btbi-dashboard', BTBI_URL . 'assets/js/dashboard.js', array( 'btbi-chartjs' ), BTBI_VERSION, true );
+            wp_localize_script( 'btbi-dashboard', 'btbiAdmin', $admin_data );
+        } else {
+            wp_enqueue_script( 'btbi-screens', BTBI_URL . 'assets/js/screens.js', array(), BTBI_VERSION, true );
+            wp_localize_script( 'btbi-screens', 'btbiAdmin', $admin_data );
+        }
     }
 
     // Screen renderers — load templates
@@ -98,6 +100,51 @@ class BTBI_Admin {
             'methods'  => 'GET',
             'callback' => array( __CLASS__, 'rest_overview_quick' ),
         ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/overview', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_overview' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/trend', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_trend' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/funnel', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_funnel' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/channels', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_channels' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/heard', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_heard' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/heatmap', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_heatmap' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/landing-pages', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_landing_pages' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/stats/conversion', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_conversion' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/export/csv', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_export_csv' ),
+        ) ) );
     }
 
     public static function rest_logs( $request ) {
@@ -128,6 +175,83 @@ class BTBI_Admin {
             'popup_opens'         => (int) ( $row->popup_opens ?? 0 ),
             'widget_interactions' => (int) ( $row->widget_interactions ?? 0 ),
         ), 200 );
+    }
+
+    private static function parse_dates( $request ) {
+        $from = $request->get_param( 'from' );
+        $to   = $request->get_param( 'to' );
+        if ( ! $from ) {
+            $from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
+        }
+        if ( ! $to ) {
+            $to = gmdate( 'Y-m-d' );
+        }
+        return array( $from, $to );
+    }
+
+    public static function rest_overview( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        $compare = $request->get_param( 'compare' ) === '1';
+
+        if ( $compare ) {
+            $data = BTBI_Stats::kpis_compared( $from, $to );
+        } else {
+            $data = array( 'current' => BTBI_Stats::kpis( $from, $to ) );
+        }
+
+        return new WP_REST_Response( $data, 200 );
+    }
+
+    public static function rest_trend( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        $group = $request->get_param( 'group' ) ?: 'day';
+        return new WP_REST_Response( BTBI_Stats::trend( $from, $to, $group ), 200 );
+    }
+
+    public static function rest_funnel( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Stats::funnel( $from, $to ), 200 );
+    }
+
+    public static function rest_channels( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Stats::channels( $from, $to ), 200 );
+    }
+
+    public static function rest_heard( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Stats::heard_about_us( $from, $to ), 200 );
+    }
+
+    public static function rest_heatmap( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Stats::heatmap( $from, $to ), 200 );
+    }
+
+    public static function rest_landing_pages( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Stats::landing_pages( $from, $to ), 200 );
+    }
+
+    public static function rest_conversion( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        $group = $request->get_param( 'group' ) ?: 'day';
+        return new WP_REST_Response( BTBI_Stats::conversion_trend( $from, $to, $group ), 200 );
+    }
+
+    public static function rest_export_csv( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        $rows = BTBI_Stats::csv_daily( $from, $to );
+
+        header( 'Content-Type: text/csv; charset=utf-8' );
+        header( 'Content-Disposition: attachment; filename=booking-insights-' . $from . '-to-' . $to . '.csv' );
+
+        $out = fopen( 'php://output', 'w' );
+        foreach ( $rows as $row ) {
+            fputcsv( $out, $row );
+        }
+        fclose( $out );
+        exit;
     }
 
     public static function rest_recent_events( $request ) {
