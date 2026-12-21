@@ -1,0 +1,379 @@
+# Brandiv Talpa Booking Insights — Development Progress
+
+> **Last updated:** 2026-12-21
+> **Latest commit:** `5bbde52` on `main`
+> **Repo:** https://github.com/BrandivLabs/Brandiv-Talpa-Booking-Insights
+
+---
+
+## Completed Phases
+
+### Phase 1: Tracking Core ✅ (commit `263d50d`)
+
+Everything built and working:
+
+- **Plugin skeleton** — `brandiv-talpa-booking-insights.php` with constants, class autoloading, activation/deactivation hooks
+- **7 database tables** via dbDelta — `sessions`, `events`, `bookings`, `gsc`, `service_prices`, `daily_summary`, `logs`
+- **Source classification engine** — `class-btbi-source.php` with 13-rule priority chain (gclid → msclkid → UTM variants → GBP → direct → maps → search engines → AI → social → referral)
+- **Front-end tracker** — `assets/js/tracker.js` (vanilla JS IIFE, <5KB): session management via sessionStorage (consent-aware), lightweight fingerprint, consent detection for 4 banner plugins (CookieYes, Complianz, Cookiebot, WP Consent API), tracks pageviews, appointment button clicks (regex+selector), Elementor popup show/hide, widget interaction (iframe blur), phone/email clicks, outbound booking links, sendBeacon with fetch fallback
+- **REST endpoint** — `POST /btbi/v1/collect` with bot filtering (30+ UA patterns), rate limiting (10/min per session via transient), event validation, session creation/update, booking intent detection, recovery matching via fingerprint
+- **Session management** — `class-btbi-sessions.php` with find/create/touch/increment/mark_intent/find_by_fingerprint
+- **Settings page** — `templates/settings.php` with consent mode, button regex, button selector, booking hosts, exclude admins, default/avg booking value, GSC key upload (shows client_email only, never prints key back), GSC property, retention settings, delete on uninstall
+- **Logging system** — `class-btbi-logger.php` with types (tracking/import/sync/system), severities (info/warning/error), pagination, purge
+- **Logs screen** — `templates/logs.php` with tabs, severity/date filters, pagination, recent events table
+- **Cron jobs** — `class-btbi-cron.php` with custom `btbi_six_hours` schedule: lead_lifecycle (intent→abandoned 24h, abandoned→lost 30d), rebuild_daily_summary, purge (retention settings)
+- **Roles** — `btbi_viewer` role with `btbi_view_stats` cap, `btbi_manage` added to admin
+- **Uninstall** — `uninstall.php` checks `delete_on_uninstall` setting, calls `BTBI_Install::drop_all()`
+
+### Phase 2: Dashboard and Overview ✅ (commit `4208af0`)
+
+Everything built and working:
+
+- **Overview template** — `templates/overview.php` with full dashboard: header with date controls (presets + custom from/to + group by day/week/month + compare toggle), 4 KPI tiles with revenue/bookings/change%, summary row, 2-column grid with 8 cards
+- **Stats class** — `class-btbi-stats.php` with aggregate queries: `kpis()` per channel group, `kpis_compared()` with previous period delta, `trend()` by day/week/month, `funnel()` with drop-off %, `channels()` by sub-channel, `heard_about_us()`, `heatmap()` by weekday×hour, `landing_pages()` with conversion %, `conversion_trend()`, `csv_daily()` for export
+- **Dashboard JS** — `assets/js/dashboard.js` loads all data via REST, renders 7 Chart.js visualizations: revenue trend (stacked bar), bookings trend (multi-line), funnel (horizontal bar with drop-off tooltips), conversion rate (line with fill), channels detail (horizontal bar colored by type), heard-about-us (horizontal bar), heatmap (HTML table with rgba intensity). Plus landing pages table and CSV export
+- **Chart.js 4.4.7** — `assets/js/chart.umd.js` UMD bundle (~200KB), bundled directly (no CDN)
+- **Admin REST endpoints** — 11 endpoints: `/stats/overview-quick`, `/stats/overview`, `/stats/trend`, `/stats/funnel`, `/stats/channels`, `/stats/heard`, `/stats/heatmap`, `/stats/landing-pages`, `/stats/conversion`, `/export/csv`, `/stats/recent-events`
+- **CSS** — `assets/css/admin.css` with full styles: KPI tiles (blue/green/red/orange), dashboard grid (2-column responsive), cards, heatmap, channel badges (colour-coded per sub-channel), severity badges, tabs, filters, pagination, empty states, responsive at 900px
+
+### Phase 3: Lead Tracking Screens ✅ (commit `5bbde52`)
+
+Everything built and working:
+
+- **Leads query class** — `class-btbi-leads.php` with methods for all screens:
+  - `abandoned()` / `abandoned_kpis()` — sessions with booking_intent, filterable by channel + status
+  - `recovered()` / `recovered_kpis()` — recovered sessions joined with bookings, days-to-recover, revenue
+  - `lost()` / `lost_kpis()` — lost leads with engagement score calculation, estimated lost revenue
+  - `search_leads()` / `search_kpis()` / `search_landing_pages()` — organic sessions + booking attribution
+  - `direct_leads()` / `direct_kpis()` / `direct_subchannel_breakdown()` — direct channel sessions
+  - `all_bookings()` / `bookings_kpis()` — full booking list with PII visibility based on `btbi_manage` cap
+- **14 new REST endpoints** under `/leads/*`: abandoned, abandoned-kpis, recovered, recovered-kpis, lost, lost-kpis, search, search-kpis, search-pages, direct, direct-kpis, direct-breakdown, bookings, bookings-kpis
+- **5 rebuilt templates** (from placeholders to full screens):
+  - `templates/abandoned.php` — date range controls, 4 KPI tiles, channel + status filters, 8-column paginated table
+  - `templates/recovered.php` — date range, 4 KPI tiles (count/revenue/avg days/rate), 8-column table with original vs return source
+  - `templates/lost-leads.php` — date range, 4 KPI tiles (count/est revenue/top channel/top page), channel filter, engagement scores
+  - `templates/google-search.php` — date range, 4 KPI tiles, top landing pages table (organic), session list table, note about GSC Phase 4
+  - `templates/direct-leads.php` — date range, 4 KPI tiles, sub-channel breakdown table, channel filter, session list
+  - `templates/all-bookings.php` — date range, 4 KPI tiles, search input, channel filter, per-page selector, PII visibility control
+- **Updated screens.js** — full rewrite handling all 6 screens (abandoned, recovered, lost, search, direct, bookings) + existing logs, with shared date controls, pagination helper, formatMs/formatEur/badge/statusBadge utilities
+- **CSS additions** — status badge styles (abandoned/recovered/lost/visitor/intent), filter input styles
+
+---
+
+## File Structure (current)
+
+```
+brandiv-talpa-booking-insights.php    — Main plugin bootstrap
+uninstall.php                         — Clean uninstall handler
+
+includes/
+  class-btbi-install.php              — Table creation, roles, cron scheduling
+  class-btbi-source.php               — Traffic source classification (13 rules)
+  class-btbi-logger.php               — Logging system with query/purge
+  class-btbi-settings.php             — Plugin settings with sanitization
+  class-btbi-sessions.php             — Session CRUD and fingerprint matching
+  class-btbi-tracker.php              — Front-end enqueue + REST /collect endpoint
+  class-btbi-stats.php                — Aggregate stats queries (Phase 2)
+  class-btbi-leads.php                — Lead screen queries (Phase 3)
+  class-btbi-cron.php                 — Scheduled tasks (lifecycle, summary, purge)
+  class-btbi-admin.php                — Menus, enqueue, 25+ REST endpoints
+
+assets/
+  css/admin.css                       — All admin styles
+  js/tracker.js                       — Front-end visitor tracker
+  js/dashboard.js                     — Overview dashboard (Chart.js)
+  js/screens.js                       — Lead screens + logs (REST-powered)
+  js/chart.umd.js                     — Chart.js 4.4.7 UMD bundle
+
+templates/
+  overview.php                        — Dashboard with charts
+  abandoned.php                       — Abandoned bookings screen
+  recovered.php                       — Recovered bookings screen
+  lost-leads.php                      — Lost leads screen
+  google-search.php                   — Google search leads screen
+  direct-leads.php                    — Direct leads screen
+  all-bookings.php                    — All bookings list screen
+  logs.php                            — System/tracking logs screen
+  settings.php                        — Plugin settings form
+
+docs/
+  PLAN.md                             — Full 6-phase plan
+  TECH-SPEC.md                        — Database schemas, REST endpoints, tracker spec
+  DASHBOARD.md                        — All 8 screen specs with KPI/table/chart details
+  BOOKING-FLOW.md                     — Doctena iframe analysis
+  SEARCH-CONSOLE.md                   — GSC service account setup, JWT auth, sync strategy
+  OPEN-QUESTIONS.md                   — Blocking questions by phase
+```
+
+---
+
+## What's Left to Build
+
+### Phase 4: Search Console Integration 🔲
+
+**Goal:** Pull Google Search Console data (clicks, impressions, CTR, position by date × page × query) and display it on the Google Search Leads screen.
+
+**New file needed:** `includes/class-btbi-gsc.php`
+
+**What to build:**
+
+1. **JWT authentication** (no Google SDK):
+   - Read the service account JSON key from `btbi_settings['gsc_key_json']` (already stored by Settings page)
+   - Create a JWT with `iss` = client_email, `scope` = `https://www.googleapis.com/auth/webmasters.readonly`, `aud` = `https://oauth2.googleapis.com/token`
+   - Sign with RS256 using the private_key from the JSON
+   - Exchange JWT for access token via `POST https://oauth2.googleapis.com/token`
+   - Cache the access token in a transient (expires in ~1 hour)
+   - See `docs/SEARCH-CONSOLE.md` for full details
+
+2. **Search Console API calls:**
+   - Endpoint: `POST https://www.googleapis.com/webmasters/v3/sites/{property}/searchAnalytics/query`
+   - Property URL from `btbi_settings['gsc_property']` (e.g. `sc-domain:talpadent.lu`)
+   - Request body: `{ startDate, endDate, dimensions: ["date","page","query"], rowLimit: 25000 }`
+   - Parse response rows into `btbi_gsc` table: day, page, query, clicks, impressions, position
+   - Deduplicate using `row_hash` = md5(day + page + query)
+
+3. **Daily sync cron** (already scheduled as `btbi_cron_gsc_sync`):
+   - Sync the last 5 days of data daily (GSC data is delayed 2-3 days)
+   - Log sync results to the sync log type
+   - Handle API errors gracefully, log and retry next run
+
+4. **Backfill button** in Settings:
+   - Add a "Backfill 16 months" button to the Settings page
+   - Fetches data month by month going back 16 months
+   - Shows progress or runs via AJAX with status updates
+   - Rate limit: respect GSC API quotas
+
+5. **Update Google Search Leads screen:**
+   - Add "Top Search Queries" table from `btbi_gsc`: query, clicks, impressions, CTR (clicks/impressions), avg position
+   - Merge GSC clicks into the existing "Top Landing Pages" table (add GSC clicks + GSC impressions columns)
+   - Add "Search Traffic Trend" line chart: GSC clicks vs plugin organic visits vs bookings over time
+   - New REST endpoints needed: `/leads/search-queries`, `/leads/search-trend-gsc`
+   - Update `screens.js` to load and render the new data sections
+
+6. **Update Overview landing pages table:**
+   - Merge GSC impressions/clicks into the existing landing pages data in `class-btbi-stats.php`
+
+**Database:** The `btbi_gsc` table already exists (created in Phase 1):
+```sql
+CREATE TABLE btbi_gsc (
+    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    day date NOT NULL,
+    page varchar(255) NOT NULL,
+    query varchar(255) DEFAULT '' NOT NULL,
+    clicks smallint(5) unsigned DEFAULT 0 NOT NULL,
+    impressions int(10) unsigned DEFAULT 0 NOT NULL,
+    position decimal(5,1) DEFAULT 0.0 NOT NULL,
+    row_hash char(32) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY row_hash (row_hash),
+    KEY day_page (day, page)
+);
+```
+
+**Cron hook:** Already registered as `btbi_cron_gsc_sync` (daily at 05:00), but the callback in `class-btbi-cron.php` currently does nothing — needs to call `BTBI_GSC::sync()`.
+
+**Settings:** GSC key upload and property field already exist in the settings form (`templates/settings.php`) and are saved/sanitized by `class-btbi-settings.php`.
+
+**Reference:** See `docs/SEARCH-CONSOLE.md` for the full JWT auth flow, API request format, and sync strategy.
+
+---
+
+### Phase 5: Doctena Bookings & All Bookings Screen 🔲
+
+**Goal:** Import real booking data from Doctena (CSV or API), match bookings to tracked sessions for channel attribution, and populate the All Bookings screen with real data.
+
+**New files needed:** `includes/class-btbi-import.php`
+
+**What to build:**
+
+1. **Doctena CSV import:**
+   - Add a CSV upload area to Settings page (a file input + "Import" button)
+   - Parse CSV columns: date, patient name, email, phone, service, service category, practitioner, value, online/offline, "how did you hear about us"
+   - **PII encryption:** Encrypt `customer_name`, `customer_email`, `customer_phone` with `openssl_encrypt` using a key derived from `wp_salt('auth')` before storing in `btbi_bookings`
+   - Deduplicate by `external_id` (from Doctena appointment ID or generated hash)
+   - Store `import_batch` identifier (timestamp or filename) for audit trail
+   - Log import results: rows imported, skipped, errors → import log type
+
+2. **Channel attribution matching** (match booking → session):
+   - **Method 1 — Email match:** If the booking email matches a session that captured it (future: only if Doctena provides it)
+   - **Method 2 — Time-window match:** Booking timestamp within 24h of a session with `booking_intent = 1` or `widget_interactions > 0`
+   - **Method 3 — Manual attribution:** Admin can link a booking to a session from the UI
+   - **Method 4 — Unmatched default:** Bookings with no session match default to channel_group = `staff_phone`, channel_sub = `staff_phone` (assumed phone/walk-in)
+   - Store `attribution_method` on the booking: `email`, `time_window`, `manual`, `unmatched`
+   - Store `session_id` FK when matched
+
+3. **Service pricing lookup table:**
+   - Add a UI section in Settings to manage `btbi_service_prices` table
+   - Admin enters service name → default price in cents
+   - Used as fallback when Doctena export has no value column
+   - Already has a table: `btbi_service_prices` (service_name, default_value_cents)
+
+4. **Update All Bookings screen:**
+   - The template and REST endpoints already exist from Phase 3
+   - They will work automatically once bookings are imported into `btbi_bookings`
+   - The PII columns (customer_name, customer_email, customer_phone) are only returned when user has `btbi_manage` cap (already implemented in `class-btbi-leads.php`)
+
+5. **Revenue roll-up:**
+   - `class-btbi-stats.php` already queries `btbi_bookings` for KPIs and revenue — will work once data exists
+   - The daily_summary cron already aggregates bookings + revenue by channel — will populate once data exists
+
+6. **"Heard About Us" data:**
+   - Already aggregated in `class-btbi-stats.php::heard_about_us()` from `btbi_bookings.heard_about_us`
+   - Already displayed in the Overview dashboard chart
+   - Will populate once Doctena imports include this field
+
+7. **Import log:**
+   - The logs screen already has an "Imports" tab (type = `import`)
+   - Just call `BTBI_Logger::info('import', '...')` during import
+
+**Database:** The `btbi_bookings` table already exists:
+```sql
+CREATE TABLE btbi_bookings (
+    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    external_id varchar(100) DEFAULT '' NOT NULL,
+    booked_at datetime NOT NULL,
+    appointment_at datetime DEFAULT NULL,
+    customer_name varchar(190) DEFAULT '' NOT NULL,     -- encrypted
+    customer_email varchar(190) DEFAULT '' NOT NULL,     -- encrypted
+    customer_phone varchar(50) DEFAULT '' NOT NULL,      -- encrypted
+    service varchar(190) DEFAULT '' NOT NULL,
+    service_category varchar(100) DEFAULT '' NOT NULL,
+    practitioner varchar(100) DEFAULT '' NOT NULL,
+    value_cents int(10) unsigned DEFAULT 0 NOT NULL,
+    currency char(3) DEFAULT 'EUR' NOT NULL,
+    channel_group varchar(20) DEFAULT '' NOT NULL,
+    channel_sub varchar(40) DEFAULT '' NOT NULL,
+    heard_about_us varchar(100) DEFAULT '' NOT NULL,
+    session_id bigint(20) unsigned DEFAULT NULL,
+    landing_path varchar(255) DEFAULT '' NOT NULL,
+    attribution_method varchar(20) DEFAULT '' NOT NULL,
+    source varchar(20) DEFAULT '' NOT NULL,
+    import_batch varchar(50) DEFAULT '' NOT NULL,
+    created_at datetime NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY external_id (external_id),
+    KEY booked_at (booked_at),
+    KEY channel_booked (channel_group, booked_at),
+    KEY session_id (session_id)
+);
+```
+
+**Open questions (must resolve before building):**
+- Does Doctena support Route A (JS callback/postMessage)? Ask support@doctena.com
+- Can the client export CSV from Doctena Pro? What columns are available?
+- Does Doctena capture "how did you hear about us" and export it?
+- What are the service prices at TalpaDent?
+
+---
+
+### Phase 6: Polish and Reporting 🔲
+
+**Goal:** Production-ready polish, reporting, performance, i18n.
+
+**What to build:**
+
+1. **Printable / PDF monthly report:**
+   - A "Print Report" button on Overview that generates a clean print-friendly view
+   - Or use a PHP PDF library (TCPDF or Dompdf) to generate a downloadable PDF
+   - Include: KPI summary, revenue by channel, top landing pages, funnel, lost leads count
+
+2. **Email scheduled report:**
+   - Monthly email to admin/viewer with key metrics summary
+   - Use `wp_mail()` with HTML template
+   - Add settings: enable/disable, recipient emails, send day of month
+   - Hook into the daily cron or add a monthly schedule
+
+3. **Performance optimisation:**
+   - The `btbi_daily_summary` table is already created and the cron to populate it exists
+   - Update `class-btbi-stats.php` queries to read from daily_summary instead of raw sessions/bookings for period aggregations
+   - Add database indexes if any slow queries are found
+   - Consider caching heavy queries with transients (5-minute TTL)
+
+4. **Accessibility audit:**
+   - Ensure all tables have proper `<caption>`, `<th scope>` attributes
+   - Check colour contrast on badges and KPI tiles
+   - Add ARIA labels to date controls and filters
+   - Keyboard navigation for tabs and pagination
+
+5. **Internationalisation (i18n):**
+   - All user-facing strings already use `__()` / `esc_html_e()` with text domain `btbi`
+   - Create `languages/` directory
+   - Generate `.pot` file: `wp i18n make-pot . languages/btbi.pot`
+   - Translate to French: `languages/btbi-fr_FR.po` and `.mo`
+   - The site's main languages are French and English
+
+6. **Documentation:**
+   - Write a client-facing guide: how to install, configure settings, read the dashboard, import bookings
+   - In-plugin help tabs or a "Getting Started" notice on first activation
+
+---
+
+## Technical Reference (for the next developer)
+
+### Key conventions
+- **Plugin prefix:** `btbi_` for functions/options/tables, `BTBI_` for classes/constants
+- **Table helper:** `btbi_table('sessions')` returns `{wp_prefix}btbi_sessions`
+- **Settings:** `BTBI_Settings::get('key')` reads from `btbi_settings` option with defaults
+- **Logging:** `BTBI_Logger::info('type', 'message')`, `::warning()`, `::error()`
+- **REST base:** `btbi/v1/` — all admin endpoints require `btbi_view_stats` capability
+- **JS:** No build tools, no npm. Vanilla JS with IIFE pattern. Chart.js bundled as UMD
+- **CSS:** Single file `admin.css`, no preprocessor. BEM-ish naming: `.btbi-kpi`, `.btbi-badge--seo_organic`
+
+### Admin page routing
+- Each menu page slug maps to a template via `BTBI_Admin::load_template()`
+- JS screen detection is done by checking `<h1>` text content (e.g. `indexOf('Abandoned')`)
+- `dashboard.js` loads only on the overview page, `screens.js` loads on all other btbi pages
+
+### Channel sub values used in badges
+`seo_organic`, `maps`, `direct`, `direct_wom`, `direct_returning`, `staff_phone`, `paid_google`, `paid_microsoft`, `social`, `email`, `ai`, `referral`
+
+### Lead status lifecycle
+`visitor` → `intent` (popup + interact) → `abandoned` (24h no booking) → `recovered` (returns and books) or `lost` (30d no return)
+
+### REST endpoints (full list)
+**Phase 2 (overview):**
+- `GET /stats/overview-quick` — quick counts (no date filter)
+- `GET /stats/overview?from=&to=&compare=` — KPIs by channel group
+- `GET /stats/trend?from=&to=&group=` — time series
+- `GET /stats/funnel?from=&to=` — funnel steps
+- `GET /stats/channels?from=&to=` — sub-channel breakdown
+- `GET /stats/heard?from=&to=` — heard-about-us
+- `GET /stats/heatmap?from=&to=` — weekday × hour
+- `GET /stats/landing-pages?from=&to=` — landing page stats
+- `GET /stats/conversion?from=&to=&group=` — conversion trend
+- `GET /export/csv?from=&to=` — CSV download
+- `GET /stats/recent-events?limit=` — raw events
+
+**Phase 3 (leads):**
+- `GET /leads/abandoned?from=&to=&channel=&status=&page=&per_page=`
+- `GET /leads/abandoned-kpis?from=&to=`
+- `GET /leads/recovered?from=&to=&page=&per_page=`
+- `GET /leads/recovered-kpis?from=&to=`
+- `GET /leads/lost?from=&to=&channel=&page=&per_page=`
+- `GET /leads/lost-kpis?from=&to=`
+- `GET /leads/search?from=&to=&page=&per_page=`
+- `GET /leads/search-kpis?from=&to=`
+- `GET /leads/search-pages?from=&to=`
+- `GET /leads/direct?from=&to=&channel=&page=&per_page=`
+- `GET /leads/direct-kpis?from=&to=`
+- `GET /leads/direct-breakdown?from=&to=`
+- `GET /leads/bookings?from=&to=&channel=&search=&page=&per_page=`
+- `GET /leads/bookings-kpis?from=&to=`
+
+**Other:**
+- `GET /logs?type=&severity=&from=&to=&page=&per_page=`
+- `POST /collect` — public tracker endpoint (no auth, rate limited)
+
+### Security notes
+- PII columns in bookings must be encrypted with `openssl_encrypt` using `wp_salt('auth')`
+- GSC key JSON is stored in options but never printed back in UI (only `client_email` shown)
+- Tracker strips query strings from paths (no personal data in URLs)
+- Click-id presence only sent, never values
+- PII in All Bookings visible only to administrators (viewers see nothing — columns not returned)
+- Bot filtering: 30+ UA patterns checked before processing events
+- Rate limiting: 10 events/minute per session ID via transient
+
+### Open questions to resolve
+See `docs/OPEN-QUESTIONS.md` — the key blockers are:
+- **Phase 4:** GSC property type (domain vs URL prefix)
+- **Phase 5:** Doctena tracking support (Route A vs B), CSV export format, service pricing
