@@ -99,6 +99,27 @@ $gsc_email = BTBI_GSC::client_email();
             </tr>
         </table>
 
+        <h2><?php esc_html_e( 'Monthly email report', 'btbi' ); ?></h2>
+        <table class="form-table">
+            <tr>
+                <th scope="row"><?php esc_html_e( 'Send automatically', 'btbi' ); ?></th>
+                <td>
+                    <label>
+                        <input type="checkbox" name="btbi_settings[report_enabled]" value="1" <?php checked( $settings['report_enabled'], '1' ); ?> />
+                        <?php esc_html_e( 'Email last month\'s report on the 1st of each month.', 'btbi' ); ?>
+                    </label>
+                    <p class="description"><?php esc_html_e( 'The report contains totals only, never patient details. Preview it under Booking Insights → Monthly Report.', 'btbi' ); ?></p>
+                </td>
+            </tr>
+            <tr>
+                <th scope="row"><label for="btbi-report-recipients"><?php esc_html_e( 'Recipients', 'btbi' ); ?></label></th>
+                <td>
+                    <input type="text" id="btbi-report-recipients" name="btbi_settings[report_recipients]" value="<?php echo esc_attr( $settings['report_recipients'] ); ?>" class="large-text" placeholder="office@example.com, manager@example.com" />
+                    <p class="description"><?php esc_html_e( 'Separate several addresses with commas. Uses the site\'s normal WordPress email (WP Mail SMTP if configured).', 'btbi' ); ?></p>
+                </td>
+            </tr>
+        </table>
+
         <h2><?php esc_html_e( 'Data', 'btbi' ); ?></h2>
         <table class="form-table">
             <tr>

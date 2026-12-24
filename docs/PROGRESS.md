@@ -1,7 +1,7 @@
 # Brandiv Talpa Booking Insights — Development Progress
 
 > **Last updated:** 2026-12-24
-> **Phases 4 and 5:** built on branches `phase-5` and `phase-4` (phase-4 sits on top of phase-5), worktree `Desktop/abdullah/btbi-phase5`, tested on the LocalWP copy of talpadent.lu. Neither is merged to `main` yet. Phase 6 is next.
+> **All 6 phases built.** Phases 4–6 are stacked branches (`phase-5` → `phase-4` → `phase-6`), worktree `Desktop/abdullah/btbi-phase5`, tested on the LocalWP copy of talpadent.lu. None merged to `main` yet: merging `phase-6` brings in all three. Remaining work needs the client (real Doctena export, Search Console access, translation review) — see "Still unknown" sections.
 > **Repo:** https://github.com/BrandivLabs/Brandiv-Talpa-Booking-Insights
 
 ---
@@ -88,6 +88,17 @@ Everything built and working:
 - **Overview** — landing pages table gains a Google clicks column.
 - **Tested** against a fake Google API (`pre_http_request`) with a throwaway key: JWT signature/claims, token caching, upsert, fragment merge, pagination, 403 message, full 16-step backfill, property normalisation, legacy migration, templates render clean, endpoints 401 when logged out. **Not yet tested against the real Google account** — needs the client's service-account key and access to the property.
 - **Known limit** — paths must match exactly between Google and the tracker (e.g. trailing slash); WordPress's canonical URLs make this the normal case.
+
+### Phase 6: Polish and reporting ✅ (branch `phase-6`, on top of `phase-4`)
+
+- **Monthly Report** (`class-btbi-report.php`, `templates/report.php`, menu "Monthly Report", viewers allowed) — month picker (18 months), print / Save-as-PDF via browser with print CSS that hides WP chrome. One HTML builder with inline styles serves both the page and the email. Aggregates only — tested that no patient data appears.
+- **Monthly email** — settings `report_enabled`, `report_recipients` (validated). Daily summary cron calls `BTBI_Report::maybe_send_monthly()`: sends last month's report on days 1–3 only, once per month (`btbi_report_last_sent`). "Email this report to me" / "to recipients" buttons (admins). Uses `wp_mail` (WP Mail SMTP on the live site).
+- **Performance** — every Overview stats filter used `DATE(col) BETWEEN`, which cannot use an index; now `col >= from AND col < to+1`. New `sessions.started_at` index (DB version 4). 5-minute transient cache on Overview endpoints, invalidated by `BTBI_Stats::bump_cache()` after imports, attribution, price changes and Search Console syncs. Measured with 50k sessions / 3k bookings / 100k events: index range scan reads ~4.4k rows instead of ~48k; full Overview 0.4 s (30 days) / 1.3 s (12 months) uncached, ~0 ms cached. `daily_summary` is still populated but not read (not needed at this scale).
+- **Input hardening** — `parse_dates()` now validates `Y-m-d` and swaps reversed ranges; `group` restricted to day/week/month.
+- **Cron time-zone fix** — lifecycle (24 h / 30 d), daily summary and purge cutoffs used UTC while stored times are WordPress local time; now `wp_date()`.
+- **Accessibility** — `scope="col"` on all table headers, aria-labels on date pickers / filters / search, charts `role="img"` with labels, pagination as `<nav>`, Logs tabs with `role="tab"` + `aria-selected`, visible focus rings, darker green (#15803d) and orange (#c2410c) KPI tiles for 4.5:1 contrast.
+- **i18n** — `load_plugin_textdomain()` added (was missing). Plain-text dropdown options wrapped for translation. `languages/btbi.pot` (341 strings) and complete French `btbi-fr_FR.po/.mo`, verified to load. **Limit:** text generated in JavaScript (table rows, chart legends, empty-state messages) is still English only; translating it needs `wp_set_script_translations()` and `wp.i18n` in `dashboard.js` / `screens.js`. The French should be reviewed by a native speaker.
+- **Client guide** — `docs/CLIENT-GUIDE.md`: screens, roles, monthly routine, Search Console setup, privacy, FAQ.
 
 **Still unknown (needs the client / Doctena):** real export column names (importer reports unrecognised layouts and lists the columns it found), whether the export includes the booking-created date (without it, nothing can be matched to website visits), service prices, and whether Doctena offers a booking-complete callback (Route A, not built).
 
@@ -299,7 +310,7 @@ CREATE TABLE btbi_bookings (
 
 ---
 
-### Phase 6: Polish and Reporting 🔲
+### Phase 6: Polish and Reporting ✅ (original brief, kept for reference — see "Completed Phases" for what was built)
 
 **Goal:** Production-ready polish, reporting, performance, i18n.
 

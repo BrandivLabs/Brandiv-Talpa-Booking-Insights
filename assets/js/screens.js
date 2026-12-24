@@ -677,8 +677,9 @@
     var tabs = document.querySelectorAll('#btbi-log-tabs .btbi-tab');
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('active'); });
+        tabs.forEach(function (t) { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
         tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
         currentType = tab.getAttribute('data-type');
         currentPage = 1;
         loadLogs();

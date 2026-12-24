@@ -17,9 +17,9 @@ class BTBI_Stats {
         // Visit counts per channel group
         $visits = $wpdb->get_results( $wpdb->prepare(
             "SELECT channel_group, COUNT(*) as cnt
-             FROM {$st} WHERE DATE(started_at) BETWEEN %s AND %s
+             FROM {$st} WHERE started_at >= %s AND started_at < %s
              GROUP BY channel_group",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
         $visit_map = array();
         foreach ( $visits as $r ) {
@@ -29,9 +29,9 @@ class BTBI_Stats {
         // Booking counts + revenue per channel group
         $bookings = $wpdb->get_results( $wpdb->prepare(
             "SELECT channel_group, COUNT(*) as cnt, SUM(value_cents) as revenue
-             FROM {$bt} WHERE DATE(booked_at) BETWEEN %s AND %s
+             FROM {$bt} WHERE booked_at >= %s AND booked_at < %s
              GROUP BY channel_group",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
         $book_map = array();
         $rev_map  = array();
@@ -62,8 +62,8 @@ class BTBI_Stats {
         // Funnel totals
         $funnel_row = $wpdb->get_row( $wpdb->prepare(
             "SELECT SUM(appt_clicks) as clicks, SUM(popup_opens) as popups, SUM(widget_interactions) as interactions
-             FROM {$st} WHERE DATE(started_at) BETWEEN %s AND %s",
-            $from, $to
+             FROM {$st} WHERE started_at >= %s AND started_at < %s",
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $result['totals'] = array(
@@ -116,10 +116,10 @@ class BTBI_Stats {
                     SUM(popup_opens) as popup_opens,
                     SUM(widget_interactions) as interactions
              FROM {$st}
-             WHERE DATE(started_at) BETWEEN %s AND %s
+             WHERE started_at >= %s AND started_at < %s
              GROUP BY period, channel_group
              ORDER BY period",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
 
         // Booking trend by channel group
@@ -128,10 +128,10 @@ class BTBI_Stats {
                     COUNT(*) as bookings,
                     SUM(value_cents) as revenue
              FROM {$bt}
-             WHERE DATE(booked_at) BETWEEN %s AND %s
+             WHERE booked_at >= %s AND booked_at < %s
              GROUP BY period, channel_group
              ORDER BY period",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
 
         return array(
@@ -154,13 +154,13 @@ class BTBI_Stats {
                     SUM(CASE WHEN popup_opens > 0 THEN 1 ELSE 0 END) as popup_opened,
                     SUM(CASE WHEN widget_interactions > 0 THEN 1 ELSE 0 END) as started_booking
              FROM {$st}
-             WHERE DATE(started_at) BETWEEN %s AND %s",
-            $from, $to
+             WHERE started_at >= %s AND started_at < %s",
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $confirmed = (int) $wpdb->get_var( $wpdb->prepare(
-            "SELECT COUNT(*) FROM {$bt} WHERE DATE(booked_at) BETWEEN %s AND %s",
-            $from, $to
+            "SELECT COUNT(*) FROM {$bt} WHERE booked_at >= %s AND booked_at < %s",
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $steps = array(
@@ -195,16 +195,16 @@ class BTBI_Stats {
 
         $visits = $wpdb->get_results( $wpdb->prepare(
             "SELECT channel_sub, COUNT(*) as visits, SUM(appt_clicks) as clicks
-             FROM {$st} WHERE DATE(started_at) BETWEEN %s AND %s
+             FROM {$st} WHERE started_at >= %s AND started_at < %s
              GROUP BY channel_sub ORDER BY visits DESC",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $bookings = $wpdb->get_results( $wpdb->prepare(
             "SELECT channel_sub, COUNT(*) as bookings, SUM(value_cents) as revenue
-             FROM {$bt} WHERE DATE(booked_at) BETWEEN %s AND %s
+             FROM {$bt} WHERE booked_at >= %s AND booked_at < %s
              GROUP BY channel_sub",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $book_map = array();
@@ -242,10 +242,10 @@ class BTBI_Stats {
         return $wpdb->get_results( $wpdb->prepare(
             "SELECT heard_about_us as label, COUNT(*) as cnt, SUM(value_cents) as revenue
              FROM {$bt}
-             WHERE DATE(booked_at) BETWEEN %s AND %s AND heard_about_us != ''
+             WHERE booked_at >= %s AND booked_at < %s AND heard_about_us != ''
              GROUP BY heard_about_us
              ORDER BY cnt DESC",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
     }
 
@@ -259,10 +259,10 @@ class BTBI_Stats {
         return $wpdb->get_results( $wpdb->prepare(
             "SELECT DAYOFWEEK(created_at) as dow, HOUR(created_at) as hour, COUNT(*) as cnt
              FROM {$et}
-             WHERE type = 'appt_click' AND DATE(created_at) BETWEEN %s AND %s
+             WHERE type = 'appt_click' AND created_at >= %s AND created_at < %s
              GROUP BY dow, hour
              ORDER BY dow, hour",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
     }
 
@@ -281,20 +281,20 @@ class BTBI_Stats {
                     SUM(appt_clicks) as appt_clicks,
                     SUM(widget_interactions) as interactions
              FROM {$st}
-             WHERE DATE(started_at) BETWEEN %s AND %s AND landing_path != ''
+             WHERE started_at >= %s AND started_at < %s AND landing_path != ''
              GROUP BY landing_path
              ORDER BY visits DESC
              LIMIT %d",
-            $from, $to, $limit
+            self::lo( $from ), self::hi( $to ), $limit
         ) );
 
         // Bookings per landing path
         $book_rows = $wpdb->get_results( $wpdb->prepare(
             "SELECT landing_path, COUNT(*) as bookings, SUM(value_cents) as revenue
              FROM {$bt}
-             WHERE DATE(booked_at) BETWEEN %s AND %s AND landing_path != ''
+             WHERE booked_at >= %s AND booked_at < %s AND landing_path != ''
              GROUP BY landing_path",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
         $book_map = array();
         foreach ( $book_rows as $b ) {
@@ -336,16 +336,16 @@ class BTBI_Stats {
 
         $visits = $wpdb->get_results( $wpdb->prepare(
             "SELECT {$date_expr} as period, COUNT(*) as visits
-             FROM {$st} WHERE DATE(started_at) BETWEEN %s AND %s
+             FROM {$st} WHERE started_at >= %s AND started_at < %s
              GROUP BY period ORDER BY period",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $bookings = $wpdb->get_results( $wpdb->prepare(
             "SELECT {$date_expr_b} as period, COUNT(*) as bookings
-             FROM {$bt} WHERE DATE(booked_at) BETWEEN %s AND %s
+             FROM {$bt} WHERE booked_at >= %s AND booked_at < %s
              GROUP BY period ORDER BY period",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $visit_map = array();
@@ -393,16 +393,16 @@ class BTBI_Stats {
                     SUM(CASE WHEN channel_group = 'direct' THEN 1 ELSE 0 END) as direct,
                     SUM(CASE WHEN source_type = 'paid' THEN 1 ELSE 0 END) as paid
              FROM {$st}
-             WHERE DATE(started_at) BETWEEN %s AND %s
+             WHERE started_at >= %s AND started_at < %s
              GROUP BY day ORDER BY day",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
 
         $book_rows = $wpdb->get_results( $wpdb->prepare(
             "SELECT DATE(booked_at) as day, COUNT(*) as bookings, SUM(value_cents) as revenue
-             FROM {$bt} WHERE DATE(booked_at) BETWEEN %s AND %s
+             FROM {$bt} WHERE booked_at >= %s AND booked_at < %s
              GROUP BY day",
-            $from, $to
+            self::lo( $from ), self::hi( $to )
         ) );
         $book_map = array();
         foreach ( $book_rows as $b ) {
@@ -428,6 +428,30 @@ class BTBI_Stats {
         }
 
         return $csv;
+    }
+
+    // Range bounds keep date filters index-friendly (DATE(col) BETWEEN … forces a full scan).
+    private static function lo( $from ) {
+        return $from . ' 00:00:00';
+    }
+
+    private static function hi( $to ) {
+        return gmdate( 'Y-m-d', strtotime( $to . ' +1 day' ) ) . ' 00:00:00';
+    }
+
+    // Results are cached briefly; bump_cache() invalidates after imports and syncs.
+    public static function cached( $name, $args, $callback ) {
+        $key  = 'btbi_c_' . md5( $name . '|' . wp_json_encode( $args ) . '|' . get_option( 'btbi_cache_ver', '1' ) );
+        $data = get_transient( $key );
+        if ( $data === false ) {
+            $data = call_user_func_array( $callback, $args );
+            set_transient( $key, $data, 5 * MINUTE_IN_SECONDS );
+        }
+        return $data;
+    }
+
+    public static function bump_cache() {
+        update_option( 'btbi_cache_ver', (string) microtime( true ), false );
     }
 
     private static function date_group_expr( $col, $group_by ) {

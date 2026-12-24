@@ -255,6 +255,7 @@ class BTBI_GSC {
                 ' ON DUPLICATE KEY UPDATE clicks = VALUES(clicks), impressions = VALUES(impressions), position = VALUES(position)'
             );
         }
+        BTBI_Stats::bump_cache();
     }
 
     // Rows with query = '' are exact page totals; query rows omit anonymised queries, so they sum lower.

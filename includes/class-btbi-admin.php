@@ -28,6 +28,7 @@ class BTBI_Admin {
         add_submenu_page( 'btbi-overview', __( 'Google Search Leads', 'btbi' ), __( 'Google Search', 'btbi' ), $cap, 'btbi-search', array( __CLASS__, 'render_search' ) );
         add_submenu_page( 'btbi-overview', __( 'Direct Leads', 'btbi' ), __( 'Direct Leads', 'btbi' ), $cap, 'btbi-direct', array( __CLASS__, 'render_direct' ) );
         add_submenu_page( 'btbi-overview', __( 'All Bookings', 'btbi' ), __( 'All Bookings', 'btbi' ), $cap, 'btbi-bookings', array( __CLASS__, 'render_bookings' ) );
+        add_submenu_page( 'btbi-overview', __( 'Monthly Report', 'btbi' ), __( 'Monthly Report', 'btbi' ), $cap, 'btbi-report', array( __CLASS__, 'render_report' ) );
         add_submenu_page( 'btbi-overview', __( 'Logs', 'btbi' ), __( 'Logs', 'btbi' ), $cap, 'btbi-logs', array( __CLASS__, 'render_logs' ) );
 
         // Settings: admin only
@@ -74,6 +75,7 @@ class BTBI_Admin {
     public static function render_direct()    { self::load_template( 'direct-leads' ); }
     public static function render_bookings()  { self::load_template( 'all-bookings' ); }
     public static function render_logs()      { self::load_template( 'logs' ); }
+    public static function render_report()    { self::load_template( 'report' ); }
     public static function render_settings()  { self::load_template( 'settings' ); }
 
     private static function load_template( $name ) {
@@ -319,57 +321,70 @@ class BTBI_Admin {
         if ( ! $to ) {
             $to = gmdate( 'Y-m-d' );
         }
+        $valid = function ( $d ) {
+            $dt = DateTime::createFromFormat( '!Y-m-d', (string) $d );
+            return $dt && $dt->format( 'Y-m-d' ) === $d;
+        };
+        if ( ! $valid( $from ) ) {
+            $from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
+        }
+        if ( ! $valid( $to ) ) {
+            $to = gmdate( 'Y-m-d' );
+        }
+        if ( $from > $to ) {
+            list( $from, $to ) = array( $to, $from );
+        }
         return array( $from, $to );
+    }
+
+    private static function group_param( $request ) {
+        $group = $request->get_param( 'group' );
+        return in_array( $group, array( 'day', 'week', 'month' ), true ) ? $group : 'day';
     }
 
     public static function rest_overview( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        $compare = $request->get_param( 'compare' ) === '1';
-
-        if ( $compare ) {
-            $data = BTBI_Stats::kpis_compared( $from, $to );
+        if ( $request->get_param( 'compare' ) === '1' ) {
+            $data = BTBI_Stats::cached( 'kpis_compared', array( $from, $to ), array( 'BTBI_Stats', 'kpis_compared' ) );
         } else {
-            $data = array( 'current' => BTBI_Stats::kpis( $from, $to ) );
+            $data = array( 'current' => BTBI_Stats::cached( 'kpis', array( $from, $to ), array( 'BTBI_Stats', 'kpis' ) ) );
         }
-
         return new WP_REST_Response( $data, 200 );
     }
 
     public static function rest_trend( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        $group = $request->get_param( 'group' ) ?: 'day';
-        return new WP_REST_Response( BTBI_Stats::trend( $from, $to, $group ), 200 );
+        return new WP_REST_Response( BTBI_Stats::cached( 'trend', array( $from, $to, self::group_param( $request ) ), array( 'BTBI_Stats', 'trend' ) ), 200 );
     }
 
     public static function rest_funnel( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Stats::funnel( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Stats::cached( 'funnel', array( $from, $to ), array( 'BTBI_Stats', 'funnel' ) ), 200 );
     }
 
     public static function rest_channels( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Stats::channels( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Stats::cached( 'channels', array( $from, $to ), array( 'BTBI_Stats', 'channels' ) ), 200 );
     }
 
     public static function rest_heard( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Stats::heard_about_us( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Stats::cached( 'heard', array( $from, $to ), array( 'BTBI_Stats', 'heard_about_us' ) ), 200 );
     }
 
     public static function rest_heatmap( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Stats::heatmap( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Stats::cached( 'heatmap', array( $from, $to ), array( 'BTBI_Stats', 'heatmap' ) ), 200 );
     }
 
     public static function rest_landing_pages( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Stats::landing_pages( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Stats::cached( 'landing', array( $from, $to ), array( 'BTBI_Stats', 'landing_pages' ) ), 200 );
     }
 
     public static function rest_conversion( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        $group = $request->get_param( 'group' ) ?: 'day';
-        return new WP_REST_Response( BTBI_Stats::conversion_trend( $from, $to, $group ), 200 );
+        return new WP_REST_Response( BTBI_Stats::cached( 'conversion', array( $from, $to, self::group_param( $request ) ), array( 'BTBI_Stats', 'conversion_trend' ) ), 200 );
     }
 
     public static function rest_export_csv( $request ) {

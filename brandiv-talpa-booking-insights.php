@@ -13,7 +13,7 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'BTBI_VERSION', '1.0.0' );
-define( 'BTBI_DB_VERSION', '3' );
+define( 'BTBI_DB_VERSION', '4' );
 define( 'BTBI_FILE', __FILE__ );
 define( 'BTBI_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BTBI_URL', plugin_dir_url( __FILE__ ) );
@@ -30,6 +30,7 @@ require_once BTBI_DIR . 'includes/class-btbi-crypto.php';
 require_once BTBI_DIR . 'includes/class-btbi-bookings.php';
 require_once BTBI_DIR . 'includes/class-btbi-import.php';
 require_once BTBI_DIR . 'includes/class-btbi-gsc.php';
+require_once BTBI_DIR . 'includes/class-btbi-report.php';
 require_once BTBI_DIR . 'includes/class-btbi-cron.php';
 require_once BTBI_DIR . 'includes/class-btbi-admin.php';
 require_once BTBI_DIR . 'includes/class-btbi-install.php';
@@ -40,6 +41,7 @@ register_deactivation_hook( BTBI_FILE, array( 'BTBI_Install', 'deactivate' ) );
 add_action( 'plugins_loaded', 'btbi_init' );
 
 function btbi_init() {
+    load_plugin_textdomain( 'btbi', false, dirname( plugin_basename( BTBI_FILE ) ) . '/languages' );
     BTBI_Install::maybe_upgrade();
     BTBI_Settings::init();
     BTBI_Tracker::init();
@@ -53,6 +55,7 @@ function btbi_init() {
         BTBI_Admin::init();
         BTBI_Import::init();
         BTBI_GSC::init_admin();
+        BTBI_Report::init_admin();
     }
 }
 

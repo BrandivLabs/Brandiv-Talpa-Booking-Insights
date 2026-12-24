@@ -3,14 +3,14 @@
     <div class="btbi-header">
         <h1><?php esc_html_e( 'Recovered Bookings', 'btbi' ); ?></h1>
         <div class="btbi-controls">
-            <select id="btbi-preset">
-                <option value="7">Last 7 days</option>
-                <option value="30" selected>Last 30 days</option>
-                <option value="90">Last 90 days</option>
-                <option value="custom">Custom</option>
+            <select id="btbi-preset" aria-label="<?php esc_attr_e( 'Date range', 'btbi' ); ?>">
+                <option value="7"><?php esc_html_e( 'Last 7 days', 'btbi' ); ?></option>
+                <option value="30" selected><?php esc_html_e( 'Last 30 days', 'btbi' ); ?></option>
+                <option value="90"><?php esc_html_e( 'Last 90 days', 'btbi' ); ?></option>
+                <option value="custom"><?php esc_html_e( 'Custom', 'btbi' ); ?></option>
             </select>
-            <input type="date" id="btbi-from" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d', strtotime( '-30 days' ) ) ); ?>">
-            <input type="date" id="btbi-to" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>">
+            <input type="date" id="btbi-from" aria-label="<?php esc_attr_e( 'From date', 'btbi' ); ?>" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d', strtotime( '-30 days' ) ) ); ?>">
+            <input type="date" id="btbi-to" aria-label="<?php esc_attr_e( 'To date', 'btbi' ); ?>" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>">
         </div>
     </div>
 
@@ -24,17 +24,17 @@
     <table class="btbi-table widefat striped" id="btbi-leads-table">
         <thead>
             <tr>
-                <th><?php esc_html_e( 'Original Visit', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Recovery Date', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Days to Recover', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Source (Original)', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Source (Return)', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Service', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Value', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Landing (Original)', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Original Visit', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Recovery Date', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Days to Recover', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Source (Original)', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Source (Return)', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Service', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Value', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Landing (Original)', 'btbi' ); ?></th>
             </tr>
         </thead>
         <tbody></tbody>
     </table>
-    <div class="btbi-pagination" id="btbi-pagination"></div>
+    <nav class="btbi-pagination" id="btbi-pagination" aria-label="<?php esc_attr_e( 'Pagination', 'btbi' ); ?>"></nav>
 </div>

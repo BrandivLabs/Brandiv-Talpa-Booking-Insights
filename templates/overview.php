@@ -3,7 +3,7 @@
     <div class="btbi-header">
         <h1><?php esc_html_e( 'Booking Insights', 'btbi' ); ?></h1>
         <div class="btbi-controls">
-            <select id="btbi-preset">
+            <select id="btbi-preset" aria-label="<?php esc_attr_e( 'Date range', 'btbi' ); ?>">
                 <option value="7"><?php esc_html_e( 'Last 7 days', 'btbi' ); ?></option>
                 <option value="30" selected><?php esc_html_e( 'Last 30 days', 'btbi' ); ?></option>
                 <option value="this_month"><?php esc_html_e( 'This month', 'btbi' ); ?></option>
@@ -12,9 +12,9 @@
                 <option value="this_year"><?php esc_html_e( 'This year', 'btbi' ); ?></option>
                 <option value="custom"><?php esc_html_e( 'Custom', 'btbi' ); ?></option>
             </select>
-            <input type="date" id="btbi-from" class="btbi-date-input" />
-            <input type="date" id="btbi-to" class="btbi-date-input" />
-            <select id="btbi-group">
+            <input type="date" id="btbi-from" aria-label="<?php esc_attr_e( 'From date', 'btbi' ); ?>" class="btbi-date-input" />
+            <input type="date" id="btbi-to" aria-label="<?php esc_attr_e( 'To date', 'btbi' ); ?>" class="btbi-date-input" />
+            <select id="btbi-group" aria-label="<?php esc_attr_e( 'Group by', 'btbi' ); ?>">
                 <option value="day"><?php esc_html_e( 'Day', 'btbi' ); ?></option>
                 <option value="week"><?php esc_html_e( 'Week', 'btbi' ); ?></option>
                 <option value="month"><?php esc_html_e( 'Month', 'btbi' ); ?></option>
@@ -72,29 +72,29 @@
     <div class="btbi-grid">
         <div class="btbi-card btbi-card--wide">
             <h3><?php esc_html_e( 'Revenue trend', 'btbi' ); ?></h3>
-            <canvas id="chart-revenue" height="280"></canvas>
+            <canvas id="chart-revenue" role="img" aria-label="<?php esc_attr_e( 'Revenue trend chart', 'btbi' ); ?>" height="280"></canvas>
         </div>
         <div class="btbi-card btbi-card--wide">
             <h3><?php esc_html_e( 'Bookings trend', 'btbi' ); ?></h3>
-            <canvas id="chart-bookings" height="280"></canvas>
+            <canvas id="chart-bookings" role="img" aria-label="<?php esc_attr_e( 'Bookings trend chart', 'btbi' ); ?>" height="280"></canvas>
         </div>
         <div class="btbi-card">
             <h3><?php esc_html_e( 'Booking funnel', 'btbi' ); ?></h3>
-            <canvas id="chart-funnel" height="300"></canvas>
+            <canvas id="chart-funnel" role="img" aria-label="<?php esc_attr_e( 'Booking funnel chart', 'btbi' ); ?>" height="300"></canvas>
         </div>
         <div class="btbi-card">
             <h3><?php esc_html_e( 'Conversion rate', 'btbi' ); ?></h3>
-            <canvas id="chart-conversion" height="300"></canvas>
+            <canvas id="chart-conversion" role="img" aria-label="<?php esc_attr_e( 'Conversion rate chart', 'btbi' ); ?>" height="300"></canvas>
         </div>
         <div class="btbi-card">
             <h3><?php esc_html_e( 'Channels in detail', 'btbi' ); ?></h3>
             <p class="btbi-card__sub"><?php esc_html_e( 'Bookings and revenue by sub-channel.', 'btbi' ); ?></p>
-            <canvas id="chart-channels" height="320"></canvas>
+            <canvas id="chart-channels" role="img" aria-label="<?php esc_attr_e( 'Channels chart', 'btbi' ); ?>" height="320"></canvas>
         </div>
         <div class="btbi-card">
             <h3><?php esc_html_e( 'What customers told us', 'btbi' ); ?></h3>
             <p class="btbi-card__sub"><?php esc_html_e( 'Answer to "How did you hear about us?" on the booking form.', 'btbi' ); ?></p>
-            <canvas id="chart-heard" height="320"></canvas>
+            <canvas id="chart-heard" role="img" aria-label="<?php esc_attr_e( 'How patients heard about us chart', 'btbi' ); ?>" height="320"></canvas>
         </div>
         <div class="btbi-card btbi-card--wide">
             <h3><?php esc_html_e( 'Appointment clicks by day and hour', 'btbi' ); ?></h3>
@@ -105,14 +105,14 @@
             <table class="btbi-table widefat striped" id="table-landing">
                 <thead>
                     <tr>
-                        <th><?php esc_html_e( 'Page', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Page', 'btbi' ); ?></th>
                         <th title="<?php esc_attr_e( 'Clicks from Google search results (Search Console)', 'btbi' ); ?>"><?php esc_html_e( 'Google clicks', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Visits', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Organic', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Appt clicks', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Bookings', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Revenue', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Conv %', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Visits', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Organic', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Appt clicks', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Bookings', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Revenue', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Conv %', 'btbi' ); ?></th>
                     </tr>
                 </thead>
                 <tbody></tbody>

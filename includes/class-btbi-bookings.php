@@ -160,6 +160,7 @@ class BTBI_Bookings {
                 $counts[ $method ]++;
             }
         }
+        BTBI_Stats::bump_cache();
         return $counts;
     }
 
@@ -177,6 +178,7 @@ class BTBI_Bookings {
             ),
             array( 'id' => (int) $id )
         );
+        BTBI_Stats::bump_cache();
         return $updated !== false;
     }
 
@@ -229,6 +231,7 @@ class BTBI_Bookings {
                  WHERE b.value_cents = 0" // phpcs:ignore
             );
         }
+        BTBI_Stats::bump_cache();
         return array( 'saved' => $saved, 'applied' => $applied );
     }
 

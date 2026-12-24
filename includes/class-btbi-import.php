@@ -232,6 +232,7 @@ class BTBI_Import {
         }
 
         $attribution = $stats['imported'] > 0 ? BTBI_Bookings::attribute_all( $batch ) : array();
+        BTBI_Stats::bump_cache();
 
         BTBI_Logger::info( 'import', sprintf(
             'Doctena import "%s": %d imported, %d duplicates, %d cancelled, %d invalid.',

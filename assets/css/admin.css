@@ -68,10 +68,11 @@
     color: rgba(255, 255, 255, 0.85);
 }
 
+/* Darker green/orange keep small white text at WCAG AA contrast (4.5:1). */
 .btbi-kpi--green {
-    background: #16a34a;
+    background: #15803d;
     color: #fff;
-    border-color: #16a34a;
+    border-color: #15803d;
 }
 
 .btbi-kpi--green .btbi-kpi__label {
@@ -89,9 +90,13 @@
 }
 
 .btbi-kpi--orange {
-    background: #ea580c;
+    background: #c2410c;
     color: #fff;
-    border-color: #ea580c;
+    border-color: #c2410c;
+}
+
+.btbi-kpi--orange .btbi-kpi__label {
+    color: rgba(255, 255, 255, 0.9);
 }
 
 .btbi-kpi__label {
@@ -485,6 +490,45 @@
 
 .btbi-unpriced td {
     background: #fffbeb;
+}
+
+/* Monthly report */
+.btbi-report-sheet {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 28px 32px;
+    max-width: 820px;
+    margin-top: 12px;
+}
+
+@media print {
+    #adminmenumain, #wpadminbar, #wpfooter, .btbi-no-print, .notice, .update-nag, #screen-meta-links {
+        display: none !important;
+    }
+    #wpcontent, #wpbody-content {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    html.wp-toolbar {
+        padding-top: 0 !important;
+    }
+    .btbi-report-sheet {
+        border: 0;
+        padding: 0;
+        max-width: none;
+    }
+    .btbi-report-sheet table {
+        page-break-inside: avoid;
+    }
+}
+
+/* Visible keyboard focus on custom controls */
+.btbi-tab:focus-visible,
+.btbi-pagination button:focus-visible,
+.btbi-channel-edit:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
 }
 
 /* Search Console */

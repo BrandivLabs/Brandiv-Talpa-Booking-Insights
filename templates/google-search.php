@@ -3,15 +3,15 @@
     <div class="btbi-header">
         <h1><?php esc_html_e( 'Google Search Leads', 'btbi' ); ?></h1>
         <div class="btbi-controls">
-            <select id="btbi-preset">
-                <option value="7">Last 7 days</option>
-                <option value="30" selected>Last 30 days</option>
-                <option value="90">Last 90 days</option>
-                <option value="365">Last 12 months</option>
-                <option value="custom">Custom</option>
+            <select id="btbi-preset" aria-label="<?php esc_attr_e( 'Date range', 'btbi' ); ?>">
+                <option value="7"><?php esc_html_e( 'Last 7 days', 'btbi' ); ?></option>
+                <option value="30" selected><?php esc_html_e( 'Last 30 days', 'btbi' ); ?></option>
+                <option value="90"><?php esc_html_e( 'Last 90 days', 'btbi' ); ?></option>
+                <option value="365"><?php esc_html_e( 'Last 12 months', 'btbi' ); ?></option>
+                <option value="custom"><?php esc_html_e( 'Custom', 'btbi' ); ?></option>
             </select>
-            <input type="date" id="btbi-from" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d', strtotime( '-30 days' ) ) ); ?>">
-            <input type="date" id="btbi-to" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>">
+            <input type="date" id="btbi-from" aria-label="<?php esc_attr_e( 'From date', 'btbi' ); ?>" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d', strtotime( '-30 days' ) ) ); ?>">
+            <input type="date" id="btbi-to" aria-label="<?php esc_attr_e( 'To date', 'btbi' ); ?>" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>">
         </div>
     </div>
 
@@ -44,7 +44,7 @@
     <div class="btbi-card" style="margin-bottom:20px;">
         <h3><?php esc_html_e( 'Search traffic trend', 'btbi' ); ?></h3>
         <p class="btbi-card__sub"><?php esc_html_e( 'Google clicks (Search Console) vs visits from search engines recorded on the site, and bookings from search. Google data arrives 2–3 days late.', 'btbi' ); ?></p>
-        <canvas id="chart-search-trend" height="90"></canvas>
+        <canvas id="chart-search-trend" role="img" aria-label="<?php esc_attr_e( 'Search traffic trend chart', 'btbi' ); ?>" height="90"></canvas>
     </div>
 
     <div class="btbi-grid">
@@ -54,11 +54,11 @@
             <table class="btbi-table widefat striped" id="btbi-search-queries">
                 <thead>
                     <tr>
-                        <th><?php esc_html_e( 'Query', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Clicks', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Impressions', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'CTR', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Avg position', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Query', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Clicks', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Impressions', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'CTR', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Avg position', 'btbi' ); ?></th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -71,14 +71,14 @@
             <table class="btbi-table widefat striped" id="btbi-search-pages">
                 <thead>
                     <tr>
-                        <th><?php esc_html_e( 'Page', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Impr.', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Google clicks', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Visits', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Appt clicks', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Bookings', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Revenue', 'btbi' ); ?></th>
-                        <th><?php esc_html_e( 'Conv %', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Page', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Impr.', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Google clicks', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Visits', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Appt clicks', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Bookings', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Revenue', 'btbi' ); ?></th>
+                        <th scope="col"><?php esc_html_e( 'Conv %', 'btbi' ); ?></th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -90,18 +90,18 @@
     <table class="btbi-table widefat striped" id="btbi-leads-table">
         <thead>
             <tr>
-                <th><?php esc_html_e( 'Date', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Source', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Landing Page', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Pages', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Appt Clicks', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Popup Opens', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Interactions', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Intent', 'btbi' ); ?></th>
-                <th><?php esc_html_e( 'Status', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Date', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Source', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Landing Page', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Pages', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Appt Clicks', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Popup Opens', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Interactions', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Intent', 'btbi' ); ?></th>
+                <th scope="col"><?php esc_html_e( 'Status', 'btbi' ); ?></th>
             </tr>
         </thead>
         <tbody></tbody>
     </table>
-    <div class="btbi-pagination" id="btbi-pagination"></div>
+    <nav class="btbi-pagination" id="btbi-pagination" aria-label="<?php esc_attr_e( 'Pagination', 'btbi' ); ?>"></nav>
 </div>

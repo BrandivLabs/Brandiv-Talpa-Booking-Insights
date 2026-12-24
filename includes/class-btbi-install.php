@@ -65,6 +65,7 @@ CREATE TABLE {$p}sessions (
     recovered_booking_id bigint(20) unsigned DEFAULT NULL,
     PRIMARY KEY  (id),
     UNIQUE KEY session_key (session_key),
+    KEY started_at (started_at),
     KEY source_started (source_type, started_at),
     KEY channel_started (channel_group, started_at),
     KEY lead_started (lead_status, started_at),
@@ -213,6 +214,8 @@ CREATE TABLE {$p}logs (
         delete_option( 'btbi_gsc_key' );
         delete_option( 'btbi_gsc_status' );
         delete_option( 'btbi_gsc_backfill' );
+        delete_option( 'btbi_report_last_sent' );
+        delete_option( 'btbi_cache_ver' );
         delete_transient( 'btbi_gsc_token' );
         wp_clear_scheduled_hook( 'btbi_gsc_backfill_step' );
         remove_role( 'btbi_viewer' );

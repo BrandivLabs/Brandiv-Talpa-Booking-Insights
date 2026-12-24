@@ -26,8 +26,8 @@ class BTBI_Cron {
         $table = btbi_table( 'sessions' );
         $now   = current_time( 'mysql' );
 
-        // Intent → Abandoned: booking_intent but no booking within 24h
-        $cutoff_24h = gmdate( 'Y-m-d H:i:s', strtotime( '-24 hours' ) );
+        // Stored times are WordPress local time (current_time), so cutoffs must be too.
+        $cutoff_24h = wp_date( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS );
         $abandoned = $wpdb->query( $wpdb->prepare(
             "UPDATE {$table}
              SET lead_status = 'abandoned', lead_status_at = %s
@@ -39,7 +39,7 @@ class BTBI_Cron {
         ) );
 
         // Abandoned → Lost: no recovery within 30 days
-        $cutoff_30d = gmdate( 'Y-m-d H:i:s', strtotime( '-30 days' ) );
+        $cutoff_30d = wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS );
         $lost = $wpdb->query( $wpdb->prepare(
             "UPDATE {$table}
              SET lead_status = 'lost', lead_status_at = %s
@@ -59,9 +59,10 @@ class BTBI_Cron {
      */
     public static function rebuild_daily_summary() {
         global $wpdb;
-        $yesterday = gmdate( 'Y-m-d', strtotime( '-1 day' ) );
+        $yesterday = wp_date( 'Y-m-d', time() - DAY_IN_SECONDS );
         self::build_summary_for_day( $yesterday );
         BTBI_Logger::info( 'system', "Daily summary rebuilt for {$yesterday}." );
+        BTBI_Report::maybe_send_monthly();
     }
 
     public static function build_summary_for_day( $day ) {
@@ -157,7 +158,7 @@ class BTBI_Cron {
         global $wpdb;
 
         $retention = (int) BTBI_Settings::get( 'retention_months', 25 );
-        $cutoff    = gmdate( 'Y-m-d H:i:s', strtotime( "-{$retention} months" ) );
+        $cutoff    = wp_date( 'Y-m-d H:i:s', strtotime( "-{$retention} months" ) );
 
         $events_deleted = $wpdb->query( $wpdb->prepare(
             "DELETE FROM " . btbi_table( 'events' ) . " WHERE created_at < %s",

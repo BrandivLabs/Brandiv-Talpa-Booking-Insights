@@ -14,6 +14,8 @@ class BTBI_Settings {
         'default_value'      => 0,
         'avg_booking_value'  => 8000, // cents
         'gsc_property'       => '',
+        'report_enabled'     => '0',
+        'report_recipients'  => '',
         'delete_on_uninstall' => '0',
     );
 
@@ -66,6 +68,22 @@ class BTBI_Settings {
         }
         $clean['gsc_property'] = $property;
         $clean['delete_on_uninstall'] = ! empty( $input['delete_on_uninstall'] ) ? '1' : '0';
+        $clean['report_enabled']      = ! empty( $input['report_enabled'] ) ? '1' : '0';
+
+        $emails = array();
+        $bad    = array();
+        foreach ( preg_split( '/[\s,;]+/', (string) ( $input['report_recipients'] ?? '' ), -1, PREG_SPLIT_NO_EMPTY ) as $e ) {
+            $e = sanitize_email( $e );
+            if ( is_email( $e ) ) {
+                $emails[] = $e;
+            } else {
+                $bad[] = $e;
+            }
+        }
+        $clean['report_recipients'] = implode( ', ', array_unique( $emails ) );
+        if ( $bad ) {
+            add_settings_error( 'btbi_settings', 'btbi_report_to', __( 'Some report email addresses were not valid and were removed.', 'btbi' ) );
+        }
 
         $file = $_FILES['btbi_gsc_key_file'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
         if ( $file && ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) === UPLOAD_ERR_OK && is_uploaded_file( $file['tmp_name'] ) && $file['size'] < 20000 ) {
