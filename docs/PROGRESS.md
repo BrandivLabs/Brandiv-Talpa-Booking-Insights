@@ -1,7 +1,7 @@
 # Brandiv Talpa Booking Insights — Development Progress
 
 > **Last updated:** 2026-12-24
-> **All 6 phases built.** Phases 4–6 are stacked branches (`phase-5` → `phase-4` → `phase-6`), worktree `Desktop/abdullah/btbi-phase5`, tested on the LocalWP copy of talpadent.lu. None merged to `main` yet: merging `phase-6` brings in all three. Remaining work needs the client (real Doctena export, Search Console access, translation review) — see "Still unknown" sections.
+> **Version 1.1.0 on `main` (`ca2bb56`).** All 6 phases are built, merged into `main` and tested on the LocalWP copy of talpadent.lu, including a Doctena booking walk-through stopped before submitting. Not yet installed on the live site. Remaining work needs the client (real Doctena export, Search Console access, prices, translation review) — see "Remaining work" below.
 > **Repo:** https://github.com/BrandivLabs/Brandiv-Talpa-Booking-Insights
 
 ---
@@ -58,7 +58,7 @@ Everything built and working:
 - **Updated screens.js** — full rewrite handling all 6 screens (abandoned, recovered, lost, search, direct, bookings) + existing logs, with shared date controls, pagination helper, formatMs/formatEur/badge/statusBadge utilities
 - **CSS additions** — status badge styles (abandoned/recovered/lost/visitor/intent), filter input styles
 
-### Phase 5: Doctena Bookings ✅ (branch `phase-5`)
+### Phase 5: Doctena Bookings ✅ (commit `64f9a2f`)
 
 - **DB version 2** — `bookings.customer_*` widened to varchar(255) for ciphertext, `bookings.booked_at_exact` (0 when the CSV has no booking-created date), `sessions.recovered_booking_id`. Applied automatically by `maybe_upgrade()`.
 - **`class-btbi-crypto.php`** — AES-256-GCM encryption of patient name/email/phone, key derived from `wp_salt('auth')` (changing the AUTH salt makes stored PII unreadable). `hash()` for dedupe, `initials()` / `mask_phone()` for viewers.
@@ -76,7 +76,7 @@ Everything built and working:
 - **Bug fix (pre-existing since Phase 1)** — admin REST routes were registered only inside `is_admin()`, which is never true for `/wp-json/` requests, so every dashboard/lead/logs endpoint returned 404. Routes now register on every request; each still checks `btbi_view_stats` / `btbi_manage`.
 - **Tested on LocalWP** with a fictional French CSV: match + recovery, phone booking, duplicate, cancelled and bad-date rows, price back-fill, manual channel kept after re-run, viewer masking, endpoint permissions (401 logged out, 403 viewer write, 400 bad channel).
 
-### Phase 4: Search Console ✅ (branch `phase-4`, on top of `phase-5`)
+### Phase 4: Search Console ✅ (commit `648cf3a`)
 
 - **`class-btbi-gsc.php`** — no Google SDK. RS256 JWT signed with `openssl_sign`, exchanged at `oauth2.googleapis.com/token`; access token cached (encrypted) in a transient for ~55 min, cleared on 401.
 - **Key storage** — moved out of the autoloaded `btbi_settings` into option `btbi_gsc_key` (encrypted with `BTBI_Crypto`, autoload off). Only `client_email` + `private_key` are kept. Legacy keys are migrated by `maybe_upgrade()` (DB version 3). Settings page never prints the key.
@@ -89,7 +89,7 @@ Everything built and working:
 - **Tested** against a fake Google API (`pre_http_request`) with a throwaway key: JWT signature/claims, token caching, upsert, fragment merge, pagination, 403 message, full 16-step backfill, property normalisation, legacy migration, templates render clean, endpoints 401 when logged out. **Not yet tested against the real Google account** — needs the client's service-account key and access to the property.
 - **Known limit** — paths must match exactly between Google and the tracker (e.g. trailing slash); WordPress's canonical URLs make this the normal case.
 
-### Phase 6: Polish and reporting ✅ (branch `phase-6`, on top of `phase-4`)
+### Phase 6: Polish and reporting ✅ (commit `5719eb8`)
 
 - **Monthly Report** (`class-btbi-report.php`, `templates/report.php`, menu "Monthly Report", viewers allowed) — month picker (18 months), print / Save-as-PDF via browser with print CSS that hides WP chrome. One HTML builder with inline styles serves both the page and the email. Aggregates only — tested that no patient data appears.
 - **Monthly email** — settings `report_enabled`, `report_recipients` (validated). Daily summary cron calls `BTBI_Report::maybe_send_monthly()`: sends last month's report on days 1–3 only, once per month (`btbi_report_last_sent`). "Email this report to me" / "to recipients" buttons (admins). Uses `wp_mail` (WP Mail SMTP on the live site).
@@ -97,8 +97,30 @@ Everything built and working:
 - **Input hardening** — `parse_dates()` now validates `Y-m-d` and swaps reversed ranges; `group` restricted to day/week/month.
 - **Cron time-zone fix** — lifecycle (24 h / 30 d), daily summary and purge cutoffs used UTC while stored times are WordPress local time; now `wp_date()`.
 - **Accessibility** — `scope="col"` on all table headers, aria-labels on date pickers / filters / search, charts `role="img"` with labels, pagination as `<nav>`, Logs tabs with `role="tab"` + `aria-selected`, visible focus rings, darker green (#15803d) and orange (#c2410c) KPI tiles for 4.5:1 contrast.
-- **i18n** — `load_plugin_textdomain()` added (was missing). Plain-text dropdown options wrapped for translation. `languages/btbi.pot` (341 strings) and complete French `btbi-fr_FR.po/.mo`, verified to load. **Limit:** text generated in JavaScript (table rows, chart legends, empty-state messages) is still English only; translating it needs `wp_set_script_translations()` and `wp.i18n` in `dashboard.js` / `screens.js`. The French should be reviewed by a native speaker.
+- **i18n** — `load_plugin_textdomain()` added (was missing). Plain-text dropdown options wrapped for translation. `languages/btbi.pot` (341 strings) and complete French `btbi-fr_FR.po/.mo`, verified to load. Text generated in JavaScript was translated later, in 1.1.0 (see below). The French should be reviewed by a native speaker.
 - **Client guide** — `docs/CLIENT-GUIDE.md`: screens, roles, monthly routine, Search Console setup, privacy, FAQ.
+
+### Live-site fixes and 1.1.0 ✅ (commits `ebeca9b`, `ca2bb56`)
+
+Found by testing on the LocalWP clone of the real site (theme, Elementor, CookieYes and Doctena as on talpadent.lu):
+
+- **Booking window tracking** — TalpaDent does not open Doctena in an Elementor popup. An Elementor Custom Code snippet ("Doctena Booking Calendar (sitewide)") adds a hidden `#dc-modal` holding the Doctena calendar iframe (`booking-app.doctena.com`). It opens on `#doctena-trigger` / `.doctena-trigger` or appointment-text buttons, by adding class `dc-open` and `aria-hidden="false"`. The tracker now watches the element in the new setting **Booking window selector** (default `#dc-modal`) with a MutationObserver and sends `popup_open` / `widget_interact` / `popup_close` for it. Elementor popups are still tracked.
+- **CookieYes consent** — `getCkyConsent()` returns `{categories: {analytics}}`; the tracker read the wrong field, so consent was never detected. Fixed, and the tracker now listens for `cookieyes_consent_update`.
+- **One visit ID per page** — without consent, the tracker created a new ID on every send, splitting one page into many visits. Now there is one ID per page view, adopted as the visit ID (sessionStorage) once consent is given.
+- **Late consent** — `/collect` sets `sessions.consent = 1` when a visitor accepts cookies after the visit started.
+- **Logs never written** — `BTBI_Logger` compared `SHOW TABLES` output case-sensitively. MySQL on Windows/macOS returns lowercase names, so every log was dropped when the table prefix had capitals. Now `strcasecmp`, checked once per request.
+- **Screen detection in French** — `screens.js` picked the screen from the `<h1>` text, which breaks once translated. It now uses the `?page=` slug.
+- **JavaScript translations** — `dashboard.js` and `screens.js` use `wp.i18n` (`__`, `sprintf`, with a fallback), loaded with `wp_set_script_translations()`. `btbi.pot` now has 395 strings, all translated in `btbi-fr_FR.po/.mo`. The JSON files `btbi-fr_FR-{md5}.json` are generated with `wp i18n make-json --no-purge`.
+- **Version 1.1.0** — bumped so browsers and LiteSpeed Cache load the new assets.
+- **Site bug (not the plugin)** — the location-tabs widget (ElementsKit simple tab) on the French homepages "Accueil" and "Page d'accueil" had CSS ID `doctena-trigger`, so clicking a clinic tab opened the booking window. Fixed in the local copy only; **must be fixed by hand on the live site** (Elementor → tabs widget → Advanced → remove CSS ID).
+
+**Tested (LocalWP, 1.1.0):**
+- All 10 admin screens in English and French: no PHP or console errors, all API calls 200, charts draw.
+- Visitor journey with cookies accepted: one visit (pageview → appointment click → booking window open → interact → close → second page), source Google organic, consent and intent recorded.
+- Visitor journey with cookies rejected: one anonymous visit per page.
+- Doctena wizard filled to the patient-details step and **not submitted**.
+- 24 backend checks: re-import duplicates, encryption, viewer masking, permissions, bot filter, report has no patient data, translations.
+- Search Console against a fake Google API.
 
 **Still unknown (needs the client / Doctena):** real export column names (importer reports unrecognised layouts and lists the columns it found), whether the export includes the booking-created date (without it, nothing can be matched to website visits), service prices, and whether Doctena offers a booking-complete callback (Route A, not built).
 
@@ -121,6 +143,11 @@ includes/
   class-btbi-leads.php                — Lead screen queries (Phase 3)
   class-btbi-cron.php                 — Scheduled tasks (lifecycle, summary, purge)
   class-btbi-admin.php                — Menus, enqueue, 25+ REST endpoints
+  class-btbi-crypto.php               — AES-256-GCM encryption, hashing, masking (Phase 5)
+  class-btbi-import.php               — Doctena CSV import, price list (Phase 5)
+  class-btbi-bookings.php             — Booking-to-visit attribution (Phase 5)
+  class-btbi-gsc.php                  — Search Console auth and sync (Phase 4)
+  class-btbi-report.php               — Monthly report page and email (Phase 6)
 
 assets/
   css/admin.css                       — All admin styles
@@ -139,6 +166,12 @@ templates/
   all-bookings.php                    — All bookings list screen
   logs.php                            — System/tracking logs screen
   settings.php                        — Plugin settings form
+  report.php                          — Monthly report screen
+
+languages/
+  btbi.pot                            — Translation template (395 strings)
+  btbi-fr_FR.po / .mo                 — French (PHP strings)
+  btbi-fr_FR-{md5}.json               — French for dashboard.js and screens.js
 
 docs/
   PLAN.md                             — Full 6-phase plan
@@ -147,11 +180,39 @@ docs/
   BOOKING-FLOW.md                     — Doctena iframe analysis
   SEARCH-CONSOLE.md                   — GSC service account setup, JWT auth, sync strategy
   OPEN-QUESTIONS.md                   — Blocking questions by phase
+  CLIENT-GUIDE.md                     — Guide for TalpaDent staff
 ```
 
 ---
 
-## What's Left to Build
+## Remaining work
+
+**Go-live (Brandiv):**
+- Install 1.1.0 on talpadent.lu (staging first if available). Check that **Settings → Booking window selector** is `#dc-modal`.
+- Remove CSS ID `doctena-trigger` from the location-tabs widget on "Accueil" and "Page d'accueil" (see above).
+- After installing, visit the site as a visitor, click "Make an Appointment" and check that the visit appears on the dashboard and under Logs.
+- If the live cache layer caches REST responses, exclude `/wp-json/btbi/v1/collect`.
+
+**Needed from TalpaDent:**
+- A real Doctena Pro CSV export: column names, booking-created date, price, "how did you hear about us". Only fictional files have been imported so far.
+- The Search Console service-account key added to the property, and the property type (`sc-domain:talpadent.lu` or `https://talpadent.lu/`). Only tested against a fake Google API.
+- Service prices and the average booking value, for revenue and "estimated lost revenue".
+- A decision on visitors who reject cookies: each page they view after the first is a new anonymous "Direct" visit, which inflates Direct.
+- Add `?utm_source=gbp&utm_medium=organic` to the Google Business Profile website link.
+- A native-speaker review of the French admin text.
+
+**Optional later:**
+- Phase 7: Google Ads spend and return on ad spend.
+- Returning-patient detection, if the export has a patient ID.
+- Whether phone clicks count as bookings.
+- A Doctena booking-complete callback (Route A), if Doctena offers one.
+
+**Local test environment notes:**
+- LocalWP site `https://talpadent.local` (PHP 8.2, MySQL 8.4). WPML is deactivated, so `/fr/` URLs do not work locally; test with `/` and `/contact-us/`.
+- Headless browsers send "HeadlessChrome", which the bot filter ignores by design. Use a normal Chrome user agent when testing the tracker.
+- The test machine is slowed by antivirus scanning (pages take 12–40 s). This is not the plugin.
+
+## Original phase briefs (kept for reference)
 
 ### Phase 4: Search Console Integration ✅ (original brief, kept for reference — see "Completed Phases" for what was built)
 
@@ -365,7 +426,7 @@ CREATE TABLE btbi_bookings (
 
 ### Admin page routing
 - Each menu page slug maps to a template via `BTBI_Admin::load_template()`
-- JS screen detection is done by checking `<h1>` text content (e.g. `indexOf('Abandoned')`)
+- JS screen detection uses the `?page=` slug (e.g. `btbi-abandoned`), never translated text
 - `dashboard.js` loads only on the overview page, `screens.js` loads on all other btbi pages
 
 ### Channel sub values used in badges
@@ -409,15 +470,13 @@ CREATE TABLE btbi_bookings (
 - `POST /collect` — public tracker endpoint (no auth, rate limited)
 
 ### Security notes
-- PII columns in bookings must be encrypted with `openssl_encrypt` using `wp_salt('auth')`
-- GSC key JSON is stored in options but never printed back in UI (only `client_email` shown)
+- PII columns in bookings are encrypted with AES-256-GCM (`BTBI_Crypto`), key derived from `wp_salt('auth')`
+- GSC key is stored encrypted in option `btbi_gsc_key` (autoload off) and never printed back in the UI (only `client_email` shown)
 - Tracker strips query strings from paths (no personal data in URLs)
 - Click-id presence only sent, never values
-- PII in All Bookings visible only to administrators (viewers see nothing — columns not returned)
+- PII in All Bookings is visible in full only to administrators; viewers get initials and `•••• 1234`, masked server-side
 - Bot filtering: 30+ UA patterns checked before processing events
 - Rate limiting: 10 events/minute per session ID via transient
 
 ### Open questions to resolve
-See `docs/OPEN-QUESTIONS.md` — the key blockers are:
-- **Phase 4:** GSC property type (domain vs URL prefix)
-- **Phase 5:** Doctena tracking support (Route A vs B), CSV export format, service pricing
+See `docs/OPEN-QUESTIONS.md` and "Remaining work" above. The key blockers are the real Doctena export, Search Console access and service prices.
