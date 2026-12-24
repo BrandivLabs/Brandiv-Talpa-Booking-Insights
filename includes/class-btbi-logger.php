@@ -3,13 +3,20 @@ defined( 'ABSPATH' ) || exit;
 
 class BTBI_Logger {
 
+    private static $table_ready = null;
+
     public static function log( $type, $severity, $message, $context = array() ) {
         global $wpdb;
         $table = $wpdb->prefix . 'btbi_logs';
 
-        // Table may not exist during activation; silently skip.
-        if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
-            return;
+        // Table may not exist during activation; checked once per request. MySQL on Windows/macOS returns lowercase names.
+        if ( self::$table_ready !== true ) {
+            $found             = (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+            self::$table_ready = strcasecmp( $found, $table ) === 0;
+            if ( ! self::$table_ready ) {
+                self::$table_ready = null;
+                return;
+            }
         }
 
         $wpdb->insert( $table, array(

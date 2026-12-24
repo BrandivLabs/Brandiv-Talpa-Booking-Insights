@@ -101,6 +101,10 @@ class BTBI_Tracker {
             $ctx['consent'] = $body['consent'] ?? false;
             $ctx['fp']      = $body['fp'] ?? '';
             BTBI_Sessions::create( $sid, $ctx );
+        } elseif ( ! empty( $body['consent'] ) && ! (int) $session->consent ) {
+            // Visitor accepted cookies after this visit started.
+            global $wpdb;
+            $wpdb->update( btbi_table( 'sessions' ), array( 'consent' => 1 ), array( 'session_key' => $sid ) );
         }
 
         // Process events

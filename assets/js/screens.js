@@ -5,6 +5,14 @@
 
   var API = btbiAdmin.restUrl;
   var NONCE = btbiAdmin.nonce;
+  var I18N = window.wp && window.wp.i18n;
+  var __ = I18N ? I18N.__ : function (s) { return s; };
+  var sprintf = I18N ? I18N.sprintf : function (f) {
+    var a = [].slice.call(arguments, 1), i = 0;
+    return f.replace(/%%/g, '\u0000').replace(/%(\d+)\$[sd]|%[sd]/g, function (m, pos) { return pos ? a[pos - 1] : a[i++]; }).replace(/\u0000/g, '%');
+  };
+  // Detect the screen from ?page= — headings are translated, so they can't be used.
+  var SCREEN = new URLSearchParams(location.search).get('page') || '';
 
   function fetchJson(endpoint, params) {
     var url = new URL(API + endpoint, location.origin);
@@ -39,33 +47,43 @@
   }
 
   var CHANNEL_LABELS = {
-    seo_organic: 'SEO (Organic Search)',
-    maps: 'Maps',
-    direct: 'Direct',
-    direct_wom: 'Direct - word of mouth',
-    direct_returning: 'Direct - returning customer',
-    staff_phone: 'Staff / phone booking',
-    paid_google: 'Google Ads',
-    paid_microsoft: 'Microsoft Ads',
-    social: 'Social',
-    email: 'Email',
-    ai: 'AI',
-    referral: 'Referral'
+    seo_organic: __('SEO (Organic Search)', 'btbi'),
+    maps: __('Maps', 'btbi'),
+    direct: __('Direct', 'btbi'),
+    direct_wom: __('Direct - word of mouth', 'btbi'),
+    direct_returning: __('Direct - returning customer', 'btbi'),
+    staff_phone: __('Staff / phone booking', 'btbi'),
+    paid_google: __('Google Ads', 'btbi'),
+    paid_microsoft: __('Microsoft Ads', 'btbi'),
+    social: __('Social', 'btbi'),
+    email: __('Email', 'btbi'),
+    ai: __('AI', 'btbi'),
+    referral: __('Referral', 'btbi')
+  };
+
+  var STATUS_LABELS = {
+    visitor: __('visitor', 'btbi'),
+    intent: __('started booking', 'btbi'),
+    abandoned: __('abandoned', 'btbi'),
+    recovered: __('recovered', 'btbi'),
+    lost: __('lost', 'btbi'),
+    converted: __('booked', 'btbi')
   };
 
   function badge(sub) {
     return '<span class="btbi-badge btbi-badge--' + esc(sub) + '">' + esc(CHANNEL_LABELS[sub] || sub) + '</span>';
   }
 
+  function channelText(sub) {
+    return CHANNEL_LABELS[sub] || sub;
+  }
+
   function statusBadge(status) {
-    var cls = { abandoned: 'btbi-kpi--orange', recovered: 'btbi-kpi--green', lost: 'btbi-kpi--red' };
-    var c = cls[status] || '';
-    return '<span class="btbi-badge" style="' +
-      (status === 'abandoned' ? 'background:#fef3c7;color:#92400e;' :
-       status === 'recovered' ? 'background:#dcfce7;color:#166534;' :
-       status === 'lost' ? 'background:#fee2e2;color:#991b1b;' :
-       status === 'converted' ? 'background:#dbeafe;color:#1e40af;' : '') +
-      '">' + esc(status) + '</span>';
+    return '<span class="btbi-badge btbi-status--' + esc(status) + '">' + esc(STATUS_LABELS[status] || status) + '</span>';
+  }
+
+  function emptyRow(cols, text) {
+    return '<tr><td colspan="' + cols + '">' + esc(text) + '</td></tr>';
   }
 
   // --- Shared date controls ---
@@ -98,19 +116,20 @@
   function renderPagination(data, loadFn, currentPage) {
     var pag = document.getElementById('btbi-pagination');
     if (!pag) return;
-    pag.innerHTML = 'Page ' + data.page + ' of ' + data.pages + ' (' + data.total + ' total)';
+    /* translators: 1: current page, 2: number of pages, 3: number of rows */
+    pag.textContent = sprintf(__('Page %1$d of %2$d (%3$d total)', 'btbi'), data.page, data.pages, data.total);
 
     if (data.page > 1) {
       var prev = document.createElement('button');
       prev.className = 'button';
-      prev.textContent = 'Previous';
+      prev.textContent = __('Previous', 'btbi');
       prev.onclick = function () { loadFn(data.page - 1); };
       pag.prepend(prev);
     }
     if (data.page < data.pages) {
       var next = document.createElement('button');
       next.className = 'button';
-      next.textContent = 'Next';
+      next.textContent = __('Next', 'btbi');
       next.onclick = function () { loadFn(data.page + 1); };
       pag.append(next);
     }
@@ -120,8 +139,7 @@
   // ABANDONED BOOKINGS SCREEN
   // ==========================================
   var abandonedTable = document.querySelector('.btbi-wrap #btbi-leads-table');
-  var isAbandoned = abandonedTable && document.querySelector('h1') &&
-    document.querySelector('h1').textContent.indexOf('Abandoned') !== -1;
+  var isAbandoned = abandonedTable && SCREEN === 'btbi-abandoned';
 
   if (isAbandoned) {
     function loadAbandoned(page) {
@@ -143,7 +161,7 @@
         var tbody = abandonedTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!data.rows || data.rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8">No abandoned bookings found.</td></tr>';
+          tbody.innerHTML = emptyRow(8, __('No abandoned bookings found.', 'btbi'));
           renderPagination({ page: 1, pages: 1, total: 0 }, loadAbandoned);
           return;
         }
@@ -175,8 +193,7 @@
   // ==========================================
   // RECOVERED BOOKINGS SCREEN
   // ==========================================
-  var isRecovered = abandonedTable && document.querySelector('h1') &&
-    document.querySelector('h1').textContent.indexOf('Recovered') !== -1;
+  var isRecovered = abandonedTable && SCREEN === 'btbi-recovered';
 
   if (isRecovered) {
     var recTable = document.getElementById('btbi-leads-table');
@@ -187,7 +204,8 @@
       fetchJson('leads/recovered-kpis', { from: dates.from, to: dates.to }).then(function (k) {
         document.getElementById('kpi-count').textContent = k.count;
         document.getElementById('kpi-revenue').textContent = formatEur(k.revenue_cents);
-        document.getElementById('kpi-days').textContent = k.avg_days + ' days';
+        /* translators: %s: number of days */
+        document.getElementById('kpi-days').textContent = sprintf(__('%s days', 'btbi'), k.avg_days);
         document.getElementById('kpi-rate').textContent = k.recovery_rate + '%';
       });
 
@@ -195,7 +213,7 @@
         var tbody = recTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!data.rows || data.rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8">No recovered bookings found.</td></tr>';
+          tbody.innerHTML = emptyRow(8, __('No recovered bookings found.', 'btbi'));
           renderPagination({ page: 1, pages: 1, total: 0 }, loadRecovered);
           return;
         }
@@ -223,8 +241,7 @@
   // ==========================================
   // LOST LEADS SCREEN
   // ==========================================
-  var isLost = abandonedTable && document.querySelector('h1') &&
-    document.querySelector('h1').textContent.indexOf('Lost') !== -1;
+  var isLost = abandonedTable && SCREEN === 'btbi-lost';
 
   if (isLost) {
     var lostTable = document.getElementById('btbi-leads-table');
@@ -236,7 +253,7 @@
       fetchJson('leads/lost-kpis', { from: dates.from, to: dates.to }).then(function (k) {
         document.getElementById('kpi-count').textContent = k.count;
         document.getElementById('kpi-revenue').textContent = formatEur(k.estimated_lost);
-        document.getElementById('kpi-channel').textContent = k.top_losing_channel;
+        document.getElementById('kpi-channel').textContent = channelText(k.top_losing_channel);
         document.getElementById('kpi-page').textContent = k.top_losing_page;
       });
 
@@ -247,7 +264,7 @@
         var tbody = lostTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!data.rows || data.rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6">No lost leads found.</td></tr>';
+          tbody.innerHTML = emptyRow(6, __('No lost leads found.', 'btbi'));
           renderPagination({ page: 1, pages: 1, total: 0 }, loadLost);
           return;
         }
@@ -275,9 +292,7 @@
   // ==========================================
   // GOOGLE SEARCH LEADS SCREEN
   // ==========================================
-  var isSearch = document.querySelector('h1') &&
-    document.querySelector('h1').textContent.indexOf('Google Search') !== -1 &&
-    document.getElementById('btbi-leads-table');
+  var isSearch = SCREEN === 'btbi-search' && document.getElementById('btbi-leads-table');
 
   if (isSearch) {
     var searchTable = document.getElementById('btbi-leads-table');
@@ -298,11 +313,11 @@
         data: {
           labels: t.labels,
           datasets: [
-            { label: 'Google clicks', data: t.gsc_clicks, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.08)', fill: true, tension: 0.3, yAxisID: 'y' },
-            { label: 'Visits from search', data: t.visits, borderColor: '#16a34a', tension: 0.3, yAxisID: 'y' },
-            { label: 'Appointment clicks', data: t.appt_clicks, borderColor: '#ea580c', borderDash: [4, 4], tension: 0.3, yAxisID: 'y' },
-            { label: 'Bookings', data: t.bookings, type: 'bar', backgroundColor: 'rgba(147,51,234,0.5)', yAxisID: 'y' },
-            { label: 'Impressions', data: t.gsc_impressions, borderColor: '#94a3b8', borderWidth: 1, pointRadius: 0, tension: 0.3, yAxisID: 'y2', hidden: true }
+            { label: __('Google clicks', 'btbi'), data: t.gsc_clicks, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.08)', fill: true, tension: 0.3, yAxisID: 'y' },
+            { label: __('Visits from search', 'btbi'), data: t.visits, borderColor: '#16a34a', tension: 0.3, yAxisID: 'y' },
+            { label: __('Appointment clicks', 'btbi'), data: t.appt_clicks, borderColor: '#ea580c', borderDash: [4, 4], tension: 0.3, yAxisID: 'y' },
+            { label: __('Bookings', 'btbi'), data: t.bookings, type: 'bar', backgroundColor: 'rgba(147,51,234,0.5)', yAxisID: 'y' },
+            { label: __('Impressions', 'btbi'), data: t.gsc_impressions, borderColor: '#94a3b8', borderWidth: 1, pointRadius: 0, tension: 0.3, yAxisID: 'y2', hidden: true }
           ]
         },
         options: {
@@ -311,7 +326,7 @@
           plugins: { legend: { position: 'bottom' } },
           scales: {
             y: { beginAtZero: true, ticks: { precision: 0 } },
-            y2: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Impressions' } }
+            y2: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: __('Impressions', 'btbi') } }
           }
         }
       });
@@ -327,10 +342,13 @@
         document.getElementById('kpi-rate').textContent = k.conversion_rate + '%';
         var sub = document.getElementById('kpi-gsc');
         if (sub) {
-          sub.textContent = k.gsc_connected
-            ? num(k.gsc_clicks) + ' Google clicks · ' + num(k.gsc_impressions) + ' impressions · CTR ' + k.gsc_ctr + '%' +
-              (k.gsc_position !== null ? ' · pos ' + k.gsc_position : '')
-            : '';
+          /* translators: 1: Google clicks, 2: impressions, 3: click-through rate */
+          var line = sprintf(__('%1$s Google clicks · %2$s impressions · CTR %3$s%%', 'btbi'), num(k.gsc_clicks), num(k.gsc_impressions), k.gsc_ctr);
+          if (k.gsc_position !== null) {
+            /* translators: %s: average position in Google */
+            line += ' · ' + sprintf(__('pos. %s', 'btbi'), k.gsc_position);
+          }
+          sub.textContent = k.gsc_connected ? line : '';
         }
       });
 
@@ -343,7 +361,7 @@
           var tbody = searchQueries.querySelector('tbody');
           tbody.innerHTML = '';
           if (!rows || rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5">No Search Console data for these dates.</td></tr>';
+            tbody.innerHTML = emptyRow(5, __('No Search Console data for these dates.', 'btbi'));
             return;
           }
           rows.forEach(function (r) {
@@ -364,7 +382,7 @@
           var tbody = searchPages.querySelector('tbody');
           tbody.innerHTML = '';
           if (!rows || rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8">No landing page data yet.</td></tr>';
+            tbody.innerHTML = emptyRow(8, __('No landing page data yet.', 'btbi'));
             return;
           }
           rows.forEach(function (r) {
@@ -387,7 +405,7 @@
         var tbody = searchTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!data.rows || data.rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="9">No organic search sessions found.</td></tr>';
+          tbody.innerHTML = emptyRow(9, __('No organic search sessions found.', 'btbi'));
           renderPagination({ page: 1, pages: 1, total: 0 }, loadSearch);
           return;
         }
@@ -416,9 +434,7 @@
   // ==========================================
   // DIRECT LEADS SCREEN
   // ==========================================
-  var isDirect = document.querySelector('h1') &&
-    document.querySelector('h1').textContent.indexOf('Direct Leads') !== -1 &&
-    document.getElementById('btbi-leads-table');
+  var isDirect = SCREEN === 'btbi-direct' && document.getElementById('btbi-leads-table');
 
   if (isDirect) {
     var directTable = document.getElementById('btbi-leads-table');
@@ -440,7 +456,7 @@
           var tbody = breakdownTable.querySelector('tbody');
           tbody.innerHTML = '';
           if (!rows || rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4">No data yet.</td></tr>';
+            tbody.innerHTML = emptyRow(4, __('No data yet.', 'btbi'));
             return;
           }
           rows.forEach(function (r) {
@@ -462,7 +478,7 @@
         var tbody = directTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!data.rows || data.rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="9">No direct sessions found.</td></tr>';
+          tbody.innerHTML = emptyRow(9, __('No direct sessions found.', 'btbi'));
           renderPagination({ page: 1, pages: 1, total: 0 }, loadDirect);
           return;
         }
@@ -493,25 +509,23 @@
   // ==========================================
   // ALL BOOKINGS SCREEN
   // ==========================================
-  var isBookings = document.querySelector('h1') &&
-    document.querySelector('h1').textContent.indexOf('All Bookings') !== -1 &&
-    document.getElementById('btbi-leads-table');
+  var isBookings = SCREEN === 'btbi-bookings' && document.getElementById('btbi-leads-table');
 
   if (isBookings) {
     var bookingsTable = document.getElementById('btbi-leads-table');
     var currentBookingsPage = 1;
     var METHOD_LABELS = {
-      auto_time: 'matched visit',
-      offline: 'phone / in person',
-      unmatched: 'no visit found',
-      manual: 'set by hand'
+      auto_time: __('matched visit', 'btbi'),
+      offline: __('phone / in person', 'btbi'),
+      unmatched: __('no visit found', 'btbi'),
+      manual: __('set by hand', 'btbi')
     };
 
     function channelCell(r, channels) {
       var sub = r.channel_sub || r.channel_group || '';
       var html = badge(sub);
       if (channels && channels.length) {
-        html += '<br><select class="btbi-channel-edit" data-id="' + esc(String(r.id)) + '" aria-label="Change channel">';
+        html += '<br><select class="btbi-channel-edit" data-id="' + esc(String(r.id)) + '" aria-label="' + esc(__('Change channel', 'btbi')) + '">';
         channels.forEach(function (c) {
           html += '<option value="' + esc(c) + '"' + (c === sub ? ' selected' : '') + '>' + esc(CHANNEL_LABELS[c] || c) + '</option>';
         });
@@ -536,7 +550,7 @@
         loadBookings(currentBookingsPage);
       }).catch(function () {
         sel.disabled = false;
-        alert('Could not save the channel. Please try again.');
+        alert(__('Could not save the channel. Please try again.', 'btbi'));
       });
     });
 
@@ -573,15 +587,16 @@
         var tbody = bookingsTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!data.rows || data.rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8">No bookings found for these dates. ' +
-            (btbiAdmin.canManage ? 'Import bookings from Doctena in Settings.' : '') + '</td></tr>';
+          tbody.innerHTML = emptyRow(8, __('No bookings found for these dates.', 'btbi') +
+            (btbiAdmin.canManage ? ' ' + __('Import bookings from Doctena in Settings.', 'btbi') : ''));
           renderPagination({ page: 1, pages: 1, total: 0 }, loadBookings);
           return;
         }
         data.rows.forEach(function (r) {
           var tr = document.createElement('tr');
           var html = '<td>' + esc(r.booked_at) +
-            (r.appointment_at && r.appointment_at !== r.booked_at ? '<br><span class="btbi-muted">appt ' + esc(r.appointment_at) + '</span>' : '') + '</td>';
+            /* translators: %s: appointment date and time */
+            (r.appointment_at && r.appointment_at !== r.booked_at ? '<br><span class="btbi-muted">' + esc(sprintf(__('appointment %s', 'btbi'), r.appointment_at)) + '</span>' : '') + '</td>';
           html += '<td><strong>' + esc(r.customer_name || '—') + '</strong>' +
             (r.customer_email ? '<br><span class="btbi-muted">' + esc(r.customer_email) + '</span>' : '') +
             (r.customer_phone ? '<br><span class="btbi-muted">' + esc(r.customer_phone) + '</span>' : '') + '</td>';
@@ -639,7 +654,7 @@
         tbody.innerHTML = '';
 
         if (!data.rows || data.rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="4">No logs found.</td></tr>';
+          tbody.innerHTML = emptyRow(4, __('No logs found.', 'btbi'));
           return;
         }
 
@@ -655,18 +670,19 @@
 
         var pag = document.getElementById('btbi-log-pagination');
         if (pag) {
-          pag.innerHTML = 'Page ' + data.page + ' of ' + data.pages;
+          /* translators: 1: current page, 2: number of pages */
+          pag.textContent = sprintf(__('Page %1$d of %2$d', 'btbi'), data.page, data.pages);
           if (data.page > 1) {
             var prev = document.createElement('button');
             prev.className = 'button';
-            prev.textContent = 'Previous';
+            prev.textContent = __('Previous', 'btbi');
             prev.onclick = function () { currentPage--; loadLogs(); };
             pag.prepend(prev);
           }
           if (data.page < data.pages) {
             var next = document.createElement('button');
             next.className = 'button';
-            next.textContent = 'Next';
+            next.textContent = __('Next', 'btbi');
             next.onclick = function () { currentPage++; loadLogs(); };
             pag.append(next);
           }
@@ -700,7 +716,7 @@
         var tbody = eventsTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!rows || rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6">No events recorded yet.</td></tr>';
+          tbody.innerHTML = emptyRow(6, __('No events recorded yet.', 'btbi'));
           return;
         }
         rows.forEach(function (row) {

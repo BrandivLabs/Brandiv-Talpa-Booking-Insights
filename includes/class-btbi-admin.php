@@ -53,16 +53,18 @@ class BTBI_Admin {
 
         if ( $is_overview ) {
             wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.umd.js', array(), '4.4.7', true );
-            wp_enqueue_script( 'btbi-dashboard', BTBI_URL . 'assets/js/dashboard.js', array( 'btbi-chartjs' ), BTBI_VERSION, true );
+            wp_enqueue_script( 'btbi-dashboard', BTBI_URL . 'assets/js/dashboard.js', array( 'btbi-chartjs', 'wp-i18n' ), BTBI_VERSION, true );
             wp_localize_script( 'btbi-dashboard', 'btbiAdmin', $admin_data );
+            wp_set_script_translations( 'btbi-dashboard', 'btbi', BTBI_DIR . 'languages' );
         } else {
-            $deps = array();
+            $deps = array( 'wp-i18n' );
             if ( strpos( $hook, 'btbi-search' ) !== false ) {
                 wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.umd.js', array(), '4.4.7', true );
                 $deps[] = 'btbi-chartjs';
             }
             wp_enqueue_script( 'btbi-screens', BTBI_URL . 'assets/js/screens.js', $deps, BTBI_VERSION, true );
             wp_localize_script( 'btbi-screens', 'btbiAdmin', $admin_data );
+            wp_set_script_translations( 'btbi-screens', 'btbi', BTBI_DIR . 'languages' );
         }
     }
 
