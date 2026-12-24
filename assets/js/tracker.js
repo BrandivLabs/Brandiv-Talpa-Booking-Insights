@@ -6,21 +6,23 @@
 
   var KEY = 'btbi_sid';
   var queue = [];
-  var popupState = null; // { id, start }
-  var sent = false;
+  var popupState = null; // { id, start, container, interacted }
+  var pageSid = hex(32);
 
   // --- Session ID ---
+  // One ID per page without consent; with consent the page's ID becomes the visit ID, keeping earlier events linked.
   function sid() {
-    var consent = hasConsent();
-    if (C.consentMode === 'always' || consent) {
-      var id = sessionStorage.getItem(KEY);
+    if (C.consentMode === 'always' || hasConsent()) {
+      var id = null;
+      try { id = sessionStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
       if (!id) {
-        id = hex(32);
-        sessionStorage.setItem(KEY, id);
+        id = pageSid;
+        try { sessionStorage.setItem(KEY, id); } catch (e) { /* */ }
       }
+      pageSid = id;
       return id;
     }
-    return hex(32); // anonymous: fresh per page
+    return pageSid;
   }
 
   function hex(len) {
@@ -50,9 +52,12 @@
 
   // --- Consent detection ---
   function hasConsent() {
-    // CookieYes
+    // CookieYes: { categories: { analytics: bool } }
     if (typeof getCkyConsent === 'function') {
-      try { return getCkyConsent().analytics; } catch (e) { /* */ }
+      try {
+        var cky = getCkyConsent();
+        return !!(cky && (cky.categories ? cky.categories.analytics : cky.analytics));
+      } catch (e) { /* */ }
     }
     // Complianz
     if (typeof cmplz_has_consent === 'function') {
@@ -203,27 +208,56 @@
       }
       if (!isBooking) return;
 
-      popupState = { id: id, start: Date.now(), iframe: iframe };
-      push('popup_open', location.pathname, String(id));
-      flush();
+      openPopup(String(id), modal);
     });
 
     jQuery(document).on('elementor/popup/hide', function (event, id) {
-      if (popupState && popupState.id === id) {
-        var ms = Date.now() - popupState.start;
-        push('popup_close', location.pathname, String(id), ms);
-        popupState = null;
-        flush();
+      if (popupState && popupState.id === String(id)) {
+        closePopup();
       }
     });
   }
 
-  // --- Widget interaction (iframe focus) ---
+  function openPopup(id, container) {
+    if (popupState) return;
+    popupState = { id: id, start: Date.now(), container: container, interacted: false };
+    push('popup_open', location.pathname, id);
+    flush();
+  }
+
+  function closePopup() {
+    if (!popupState) return;
+    push('popup_close', location.pathname, popupState.id, Date.now() - popupState.start);
+    popupState = null;
+    flush();
+  }
+
+  // --- Site booking window (e.g. TalpaDent's #dc-modal holding the Doctena calendar) ---
+  function setupModalTracking() {
+    var sel = C.modalSelector || '';
+    if (!sel || !window.MutationObserver) return;
+    var modal = document.querySelector(sel);
+    if (!modal) return;
+    var isOpen = function () {
+      return modal.getAttribute('aria-hidden') === 'false' || modal.classList.contains('dc-open');
+    };
+    new MutationObserver(function () {
+      if (isOpen()) {
+        openPopup('booking-window', modal);
+      } else if (popupState && popupState.container === modal) {
+        closePopup();
+      }
+    }).observe(modal, { attributes: true, attributeFilter: ['class', 'aria-hidden', 'style'] });
+  }
+
+  // --- Widget interaction: focus moving into the booking iframe blurs this window ---
   window.addEventListener('blur', function () {
     setTimeout(function () {
-      if (!popupState || !popupState.iframe) return;
-      if (document.activeElement === popupState.iframe) {
-        push('widget_interact', location.pathname);
+      if (!popupState || popupState.interacted) return;
+      var el = document.activeElement;
+      if (el && el.tagName === 'IFRAME' && popupState.container.contains(el)) {
+        popupState.interacted = true;
+        push('widget_interact', location.pathname, popupState.id);
         flush();
       }
     }, 0);
@@ -232,29 +266,28 @@
   // --- Pagehide: flush + close popup ---
   window.addEventListener('pagehide', function () {
     if (popupState) {
-      var ms = Date.now() - popupState.start;
-      push('popup_close', location.pathname, String(popupState.id), ms);
+      push('popup_close', location.pathname, popupState.id, Date.now() - popupState.start);
       popupState = null;
     }
     flush();
   });
 
-  // --- Consent update: re-check and re-send if newly granted ---
-  window.addEventListener('cookieyes_consent_update', function () {
-    if (hasConsent() && !sent) {
-      sent = true;
-      flush();
+  // --- Consent granted mid-page: adopt this page's ID as the visit ID so the journey stays linked ---
+  document.addEventListener('cookieyes_consent_update', function () {
+    if (hasConsent()) {
+      sid();
     }
   });
 
   // --- Init ---
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      setupPopupTracking();
-      flush();
-    });
-  } else {
+  function init() {
     setupPopupTracking();
+    setupModalTracking();
     flush();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();

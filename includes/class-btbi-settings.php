@@ -7,6 +7,7 @@ class BTBI_Settings {
         'consent_mode'       => 'consent',
         'button_regex'       => 'appointment|rendez-vous|termin|afspraak|prendre rdv|book',
         'button_selector'    => '',
+        'modal_selector'     => '#dc-modal',
         'booking_hosts'      => 'doctena.com,doctena.lu',
         'exclude_admins'     => '1',
         'retention_months'   => 25,
@@ -52,6 +53,7 @@ class BTBI_Settings {
             ? $input['consent_mode'] : 'consent';
         $clean['button_regex']       = sanitize_text_field( $input['button_regex'] ?? self::$defaults['button_regex'] );
         $clean['button_selector']    = sanitize_text_field( $input['button_selector'] ?? '' );
+        $clean['modal_selector']     = sanitize_text_field( $input['modal_selector'] ?? self::$defaults['modal_selector'] );
         $clean['booking_hosts']      = sanitize_text_field( $input['booking_hosts'] ?? self::$defaults['booking_hosts'] );
         $clean['exclude_admins']     = ! empty( $input['exclude_admins'] ) ? '1' : '0';
         $clean['retention_months']   = max( 1, intval( $input['retention_months'] ?? 25 ) );
@@ -102,6 +104,7 @@ class BTBI_Settings {
             'endpoint'       => rest_url( 'btbi/v1/collect' ),
             'buttonRegex'    => $settings['button_regex'],
             'buttonSelector' => $settings['button_selector'],
+            'modalSelector'  => $settings['modal_selector'],
             'bookingHosts'   => array_map( 'trim', explode( ',', $settings['booking_hosts'] ) ),
             'consentMode'    => $settings['consent_mode'],
         );

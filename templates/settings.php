@@ -41,6 +41,13 @@ $gsc_email = BTBI_GSC::client_email();
                 </td>
             </tr>
             <tr>
+                <th><?php esc_html_e( 'Booking window selector', 'btbi' ); ?></th>
+                <td>
+                    <input type="text" name="btbi_settings[modal_selector]" value="<?php echo esc_attr( $settings['modal_selector'] ); ?>" class="regular-text" />
+                    <p class="description"><?php esc_html_e( 'CSS selector of the site\'s own booking window that holds the Doctena calendar (TalpaDent: #dc-modal). Elementor popups are tracked automatically.', 'btbi' ); ?></p>
+                </td>
+            </tr>
+            <tr>
                 <th><?php esc_html_e( 'Booking hosts', 'btbi' ); ?></th>
                 <td>
                     <input type="text" name="btbi_settings[booking_hosts]" value="<?php echo esc_attr( $settings['booking_hosts'] ); ?>" class="regular-text" />
