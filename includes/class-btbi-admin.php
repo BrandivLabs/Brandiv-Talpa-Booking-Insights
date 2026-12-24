@@ -46,26 +46,145 @@ class BTBI_Admin {
             'restUrl' => rest_url( 'btbi/v1/' ),
             'nonce'     => wp_create_nonce( 'wp_rest' ),
             'canManage' => current_user_can( 'btbi_manage' ),
+            'today'     => wp_date( 'Y-m-d' ),
         );
 
         $is_overview = strpos( $hook, 'btbi-overview' ) !== false
                     || $hook === 'toplevel_page_btbi-overview';
 
-        if ( $is_overview ) {
-            wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.umd.js', array(), '4.4.7', true );
-            wp_enqueue_script( 'btbi-dashboard', BTBI_URL . 'assets/js/dashboard.js', array( 'btbi-chartjs', 'wp-i18n' ), BTBI_VERSION, true );
-            wp_localize_script( 'btbi-dashboard', 'btbiAdmin', $admin_data );
-            wp_set_script_translations( 'btbi-dashboard', 'btbi', BTBI_DIR . 'languages' );
-        } else {
-            $deps = array( 'wp-i18n' );
-            if ( strpos( $hook, 'btbi-search' ) !== false ) {
-                wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.umd.js', array(), '4.4.7', true );
-                $deps[] = 'btbi-chartjs';
-            }
-            wp_enqueue_script( 'btbi-screens', BTBI_URL . 'assets/js/screens.js', $deps, BTBI_VERSION, true );
-            wp_localize_script( 'btbi-screens', 'btbiAdmin', $admin_data );
-            wp_set_script_translations( 'btbi-screens', 'btbi', BTBI_DIR . 'languages' );
+        // The report and settings screens are plain server-rendered pages.
+        if ( strpos( $hook, 'btbi-report' ) !== false || strpos( $hook, 'btbi-settings' ) !== false ) {
+            return;
         }
+
+        $screen = $is_overview ? 'dashboard' : 'screens';
+        wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.umd.js', array(), '4.4.7', true );
+        wp_enqueue_script( 'btbi-core', BTBI_URL . 'assets/js/core.js', array( 'btbi-chartjs', 'wp-i18n' ), BTBI_VERSION, true );
+        wp_enqueue_script( "btbi-{$screen}", BTBI_URL . "assets/js/{$screen}.js", array( 'btbi-core' ), BTBI_VERSION, true );
+        wp_localize_script( 'btbi-core', 'btbiAdmin', $admin_data );
+        wp_set_script_translations( 'btbi-core', 'btbi', BTBI_DIR . 'languages' );
+        wp_set_script_translations( "btbi-{$screen}", 'btbi', BTBI_DIR . 'languages' );
+    }
+
+    /** Opens the page: product bar with tabs, title, optional actions and the shared date range. */
+    public static function page_start( $title, $intro = '', $with_range = true, $actions = '' ) {
+        $tabs = array(
+            'btbi-overview'  => __( 'Overview', 'btbi' ),
+            'btbi-abandoned' => __( 'Abandoned', 'btbi' ),
+            'btbi-recovered' => __( 'Recovered', 'btbi' ),
+            'btbi-lost'      => __( 'Lost Leads', 'btbi' ),
+            'btbi-search'    => __( 'Google Search', 'btbi' ),
+            'btbi-direct'    => __( 'Direct Leads', 'btbi' ),
+            'btbi-bookings'  => __( 'All Bookings', 'btbi' ),
+            'btbi-report'    => __( 'Monthly Report', 'btbi' ),
+            'btbi-logs'      => __( 'Logs', 'btbi' ),
+        );
+        if ( current_user_can( 'btbi_manage' ) ) {
+            $tabs['btbi-settings'] = __( 'Settings', 'btbi' );
+        }
+        $current = sanitize_key( wp_unslash( $_GET['page'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+        ?>
+        <div class="wrap btbi-wrap">
+        <div class="btbi-bar btbi-no-print">
+            <a class="btbi-brand" href="<?php echo esc_url( admin_url( 'admin.php?page=btbi-overview' ) ); ?>">
+                <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#257de0"/><path d="M7 20v-5M12 20V9M17 20v-8M22 20V6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+                <span><?php esc_html_e( 'Booking Insights', 'btbi' ); ?></span>
+            </a>
+            <nav class="btbi-nav" aria-label="<?php esc_attr_e( 'Booking Insights screens', 'btbi' ); ?>">
+                <?php foreach ( $tabs as $slug => $label ) : ?>
+                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $slug ) ); ?>"<?php echo $slug === $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+                <?php endforeach; ?>
+            </nav>
+            <script>(function (n) { var a = n.querySelector('[aria-current]'); if (a) n.scrollLeft = a.offsetLeft - n.offsetLeft - n.clientWidth / 2 + a.offsetWidth / 2; })(document.querySelector('.btbi-nav'));</script>
+        </div>
+        <div class="btbi-head btbi-no-print">
+            <div>
+                <h1><?php echo esc_html( $title ); ?></h1>
+                <?php if ( $intro ) : ?><p><?php echo esc_html( $intro ); ?></p><?php endif; ?>
+            </div>
+            <?php if ( $actions ) : ?><div class="btbi-head__actions"><?php echo $actions; // phpcs:ignore WordPress.Security.EscapeOutput -- static markup from the templates ?></div><?php endif; ?>
+        </div>
+        <hr class="wp-header-end">
+        <?php
+        if ( $with_range ) {
+            self::range_bar();
+        }
+    }
+
+    private static function range_bar() {
+        $presets = array(
+            '7'          => __( '7 days', 'btbi' ),
+            '30'         => __( '30 days', 'btbi' ),
+            '90'         => __( '90 days', 'btbi' ),
+            'this_month' => __( 'This month', 'btbi' ),
+            'last_month' => __( 'Last month', 'btbi' ),
+            'this_year'  => __( 'This year', 'btbi' ),
+            '365'        => __( '12 months', 'btbi' ),
+        );
+        ?>
+        <div class="btbi-range" id="btbi-range">
+            <div class="btbi-seg" role="group" aria-label="<?php esc_attr_e( 'Date range', 'btbi' ); ?>">
+                <?php foreach ( $presets as $key => $label ) : ?>
+                    <button type="button" data-preset="<?php echo esc_attr( $key ); ?>" aria-pressed="false"><?php echo esc_html( $label ); ?></button>
+                <?php endforeach; ?>
+            </div>
+            <div class="btbi-dates">
+                <input type="date" id="btbi-from" aria-label="<?php esc_attr_e( 'From date', 'btbi' ); ?>" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>">
+                <span aria-hidden="true">–</span>
+                <input type="date" id="btbi-to" aria-label="<?php esc_attr_e( 'To date', 'btbi' ); ?>" max="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>">
+            </div>
+        </div>
+        <div class="btbi-alert" id="btbi-alert" role="alert" hidden></div>
+        <?php
+    }
+
+    /** Channel filter listing every channel a website visit can have. */
+    public static function channel_select() {
+        ?>
+        <select id="btbi-channel-filter" aria-label="<?php esc_attr_e( 'Filter by channel', 'btbi' ); ?>">
+            <option value=""><?php esc_html_e( 'All Channels', 'btbi' ); ?></option>
+            <?php foreach ( array_diff( BTBI_Bookings::manual_channels(), array( 'staff_phone' ) ) as $sub ) : ?>
+                <option value="<?php echo esc_attr( $sub ); ?>"><?php echo esc_html( BTBI_Source::channel_sub_label( $sub ) ); ?></option>
+            <?php endforeach; ?>
+        </select>
+        <?php
+    }
+
+    public static function tile( $id, $label, $lead = false, $note = '' ) {
+        ?>
+        <div class="btbi-kpi<?php echo $lead ? ' btbi-kpi--lead' : ''; ?>">
+            <span class="btbi-kpi__label"><?php echo esc_html( $label ); ?></span>
+            <span class="btbi-kpi__value" id="<?php echo esc_attr( $id ); ?>">—</span>
+            <?php if ( $note ) : ?><span class="btbi-kpi__sub"><?php echo esc_html( $note ); ?></span><?php endif; ?>
+        </div>
+        <?php
+    }
+
+    /** Card with a chart, its legend and the "Show as table" switch. */
+    public static function chart_card( $id, $title, $note = '', $class = '' ) {
+        ?>
+        <section class="btbi-card <?php echo esc_attr( $class ); ?>">
+            <div class="btbi-card__head">
+                <div><h2><?php echo esc_html( $title ); ?></h2><?php if ( $note ) : ?><p><?php echo esc_html( $note ); ?></p><?php endif; ?></div>
+                <button type="button" class="btbi-link btbi-as-table" aria-pressed="false"><?php esc_html_e( 'Show as table', 'btbi' ); ?></button>
+            </div>
+            <div class="btbi-legend" data-legend="<?php echo esc_attr( $id ); ?>"></div>
+            <div class="btbi-chart"><canvas id="<?php echo esc_attr( $id ); ?>" role="img" aria-label="<?php echo esc_attr( $title ); ?>"></canvas></div>
+        </section>
+        <?php
+    }
+
+    /** @param array $cols Label => true when the column holds numbers. */
+    public static function table_open( $id, $cols ) {
+        echo '<div class="btbi-scroll"><table class="btbi-table" id="' . esc_attr( $id ) . '"><thead><tr>';
+        foreach ( $cols as $label => $numeric ) {
+            echo '<th scope="col"' . ( $numeric ? ' class="num"' : '' ) . '>' . esc_html( $label ) . '</th>';
+        }
+        echo '</tr></thead><tbody></tbody></table></div>';
+    }
+
+    public static function pager() {
+        echo '<nav class="btbi-pagination" id="btbi-pagination" aria-label="' . esc_attr__( 'Pagination', 'btbi' ) . '"></nav>';
     }
 
     // Screen renderers — load templates
@@ -220,6 +339,10 @@ class BTBI_Admin {
             'methods'  => 'GET',
             'callback' => array( __CLASS__, 'rest_bookings_kpis' ),
         ) ) );
+        register_rest_route( 'btbi/v1', '/leads/trend/(?P<screen>abandoned|recovered|lost|direct|bookings)', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_lead_trend' ),
+        ) ) );
         register_rest_route( 'btbi/v1', '/export/bookings', array_merge( $admin_args, array(
             'methods'  => 'GET',
             'callback' => array( __CLASS__, 'rest_export_bookings' ),
@@ -246,16 +369,23 @@ class BTBI_Admin {
         return new WP_REST_Response( array( 'ok' => true ), 200 );
     }
 
+    private static function bookings_filters( $request ) {
+        return array(
+            'channel' => $request->get_param( 'channel' ),
+            'search'  => $request->get_param( 'search' ),
+        );
+    }
+
+    public static function rest_lead_trend( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::trend( $request['screen'], $from, $to, self::bookings_filters( $request ) ), 200 );
+    }
+
     public static function rest_export_bookings( $request ) {
-        global $wpdb;
         list( $from, $to ) = self::parse_dates( $request );
         $full = current_user_can( 'btbi_manage' );
 
-        $rows = $wpdb->get_results( $wpdb->prepare(
-            'SELECT * FROM ' . btbi_table( 'bookings' ) . ' WHERE booked_at >= %s AND booked_at <= %s ORDER BY booked_at DESC',
-            $from . ' 00:00:00',
-            $to . ' 23:59:59'
-        ) );
+        $rows = BTBI_Leads::bookings_for_export( $from, $to, self::bookings_filters( $request ) );
 
         BTBI_Logger::info( 'system', sprintf( 'Bookings exported (%d rows, %s to %s, %s).', count( $rows ), $from, $to, $full ? 'full details' : 'masked' ) );
 
@@ -314,24 +444,29 @@ class BTBI_Admin {
         ), 200 );
     }
 
+    // Last 30 days including today, in the site's time zone (visits are stored in it).
+    private static function default_from() {
+        return gmdate( 'Y-m-d', strtotime( wp_date( 'Y-m-d' ) . ' -29 days' ) );
+    }
+
     private static function parse_dates( $request ) {
         $from = $request->get_param( 'from' );
         $to   = $request->get_param( 'to' );
         if ( ! $from ) {
-            $from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
+            $from = self::default_from();
         }
         if ( ! $to ) {
-            $to = gmdate( 'Y-m-d' );
+            $to = wp_date( 'Y-m-d' );
         }
         $valid = function ( $d ) {
             $dt = DateTime::createFromFormat( '!Y-m-d', (string) $d );
             return $dt && $dt->format( 'Y-m-d' ) === $d;
         };
         if ( ! $valid( $from ) ) {
-            $from = gmdate( 'Y-m-d', strtotime( '-30 days' ) );
+            $from = self::default_from();
         }
         if ( ! $valid( $to ) ) {
-            $to = gmdate( 'Y-m-d' );
+            $to = wp_date( 'Y-m-d' );
         }
         if ( $from > $to ) {
             list( $from, $to ) = array( $to, $from );
@@ -356,7 +491,12 @@ class BTBI_Admin {
 
     public static function rest_trend( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Stats::cached( 'trend', array( $from, $to, self::group_param( $request ) ), array( 'BTBI_Stats', 'trend' ) ), 200 );
+        $args = array( $from, $to, self::group_param( $request ) );
+        $data = BTBI_Stats::cached( 'trend', $args, array( 'BTBI_Stats', 'trend' ) );
+        if ( $request->get_param( 'compare' ) === '1' ) {
+            $data['previous'] = BTBI_Stats::cached( 'previous_trend', $args, array( 'BTBI_Stats', 'previous_trend' ) );
+        }
+        return new WP_REST_Response( $data, 200 );
     }
 
     public static function rest_funnel( $request ) {
@@ -418,7 +558,7 @@ class BTBI_Admin {
 
     public static function rest_abandoned_kpis( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Leads::abandoned_kpis( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Leads::abandoned_kpis( $from, $to, $request->get_param( 'channel' ) ), 200 );
     }
 
     public static function rest_recovered( $request ) {
@@ -445,7 +585,7 @@ class BTBI_Admin {
 
     public static function rest_lost_kpis( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Leads::lost_kpis( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Leads::lost_kpis( $from, $to, $request->get_param( 'channel' ) ), 200 );
     }
 
     public static function rest_search_leads( $request ) {
@@ -487,7 +627,7 @@ class BTBI_Admin {
 
     public static function rest_direct_kpis( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Leads::direct_kpis( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Leads::direct_kpis( $from, $to, $request->get_param( 'channel' ) ), 200 );
     }
 
     public static function rest_direct_breakdown( $request ) {
@@ -507,7 +647,7 @@ class BTBI_Admin {
 
     public static function rest_bookings_kpis( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
-        return new WP_REST_Response( BTBI_Leads::bookings_kpis( $from, $to ), 200 );
+        return new WP_REST_Response( BTBI_Leads::bookings_kpis( $from, $to, self::bookings_filters( $request ) ), 200 );
     }
 
     public static function rest_recent_events( $request ) {

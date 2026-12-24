@@ -1,5 +1,7 @@
 # Dashboard screens
 
+> Original design spec. The screens were redesigned in 1.2.0; see PROGRESS.md for what changed.
+
 WP Admin → **Booking Insights**. 8 sub-pages visible to users with the `btbi_view_stats` capability (Administrators and the **Booking Insights Viewer** role).
 
 ## Global controls (all screens)

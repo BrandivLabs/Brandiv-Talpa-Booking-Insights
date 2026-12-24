@@ -19,16 +19,16 @@ To give someone read-only access, create a WordPress user with the role **Bookin
 
 ## The screens
 
-**Overview** — the main dashboard. Pick a date range at the top. The four coloured tiles show revenue and bookings for each channel group:
+**Overview** — the main dashboard. Pick a date range at the top; it stays the same when you move to another screen. Total revenue comes first, compared with the period before. The four tiles below it show revenue and bookings for each channel group:
 
 - **SEO & Maps** — people who found you on Google search or Google Maps
 - **Direct** — people who typed the address, used a bookmark or came back on their own
 - **Staff / Phone** — bookings made by phone or at reception, and online bookings we could not link to a website visit
 - **Other** — social media, ads, other websites, AI assistants, email
 
-Below are charts: revenue and bookings over time, the booking funnel (visit → clicked "appointment" → opened the booking window → started booking → confirmed), conversion rate, channels in detail, "how did you hear about us", busiest days and hours, and the top pages people arrive on.
+Below are charts (each has a **Show as table** link): revenue, bookings or visits over time, the booking funnel (visit → clicked "appointment" → opened the booking window → started booking → confirmed), conversion rate (both count website bookings only, not phone bookings), channels in detail, "how did you hear about us", busiest days and hours, and the top pages people arrive on.
 
-**Abandoned** — visitors who opened the Doctena booking window and started filling it in, but did not book within 24 hours.
+**Abandoned** — visitors who opened the Doctena booking window and started filling it in, but have not booked. For the first 24 hours they show as "started booking", then as "abandoned".
 
 **Recovered** — abandoned visitors who came back on the same device and booked.
 
@@ -38,7 +38,7 @@ Below are charts: revenue and bookings over time, the booking funnel (visit → 
 
 **Direct Leads** — the same for direct visits.
 
-**All Bookings** — every imported booking with patient, service, practitioner, value, channel, "how did you hear about us" and landing page. Administrators can correct a booking's channel with the dropdown under its badge. **Export CSV** downloads the list.
+**All Bookings** — every imported booking with patient, service, practitioner, value, channel, "how did you hear about us" and landing page. Administrators can correct a booking's channel with the dropdown in the Channel column. **Export CSV** downloads the bookings that match your current dates, channel and search.
 
 **Monthly Report** — a one-page summary of any month compared with the month before. Use **Print / Save as PDF** to keep a copy or share it.
 

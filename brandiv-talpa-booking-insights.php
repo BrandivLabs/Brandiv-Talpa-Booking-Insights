@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Brandiv Talpa Booking Insights
  * Description: Tracks the appointment booking journey on talpadent.lu and shows analytics in WP Admin.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Brandiv Labs
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BTBI_VERSION', '1.1.0' );
+define( 'BTBI_VERSION', '1.2.0' );
 define( 'BTBI_DB_VERSION', '4' );
 define( 'BTBI_FILE', __FILE__ );
 define( 'BTBI_DIR', plugin_dir_path( __FILE__ ) );

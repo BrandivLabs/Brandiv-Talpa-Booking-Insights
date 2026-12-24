@@ -23,7 +23,8 @@ class BTBI_Stats {
         ) );
         $visit_map = array();
         foreach ( $visits as $r ) {
-            $visit_map[ $r->channel_group ] = (int) $r->cnt;
+            $g               = in_array( $r->channel_group, $groups, true ) ? $r->channel_group : 'other';
+            $visit_map[ $g ] = ( $visit_map[ $g ] ?? 0 ) + (int) $r->cnt;
         }
 
         // Booking counts + revenue per channel group
@@ -36,8 +37,9 @@ class BTBI_Stats {
         $book_map = array();
         $rev_map  = array();
         foreach ( $bookings as $r ) {
-            $book_map[ $r->channel_group ] = (int) $r->cnt;
-            $rev_map[ $r->channel_group ]  = (int) $r->revenue;
+            $g              = in_array( $r->channel_group, $groups, true ) ? $r->channel_group : 'other';
+            $book_map[ $g ] = ( $book_map[ $g ] ?? 0 ) + (int) $r->cnt;
+            $rev_map[ $g ]  = ( $rev_map[ $g ] ?? 0 ) + (int) $r->revenue;
         }
 
         // Totals
@@ -82,9 +84,7 @@ class BTBI_Stats {
      * Compare KPIs: current vs previous period.
      */
     public static function kpis_compared( $from, $to ) {
-        $days     = ( strtotime( $to ) - strtotime( $from ) ) / DAY_IN_SECONDS + 1;
-        $prev_to  = gmdate( 'Y-m-d', strtotime( $from ) - DAY_IN_SECONDS );
-        $prev_from = gmdate( 'Y-m-d', strtotime( $prev_to ) - $days * DAY_IN_SECONDS + DAY_IN_SECONDS );
+        list( $prev_from, $prev_to ) = self::previous_range( $from, $to );
 
         $current  = self::kpis( $from, $to );
         $previous = self::kpis( $prev_from, $prev_to );
@@ -95,6 +95,36 @@ class BTBI_Stats {
             'period'   => array( 'from' => $from, 'to' => $to ),
             'prev_period' => array( 'from' => $prev_from, 'to' => $prev_to ),
         );
+    }
+
+    /** The same number of days immediately before the range. */
+    public static function previous_range( $from, $to ) {
+        $days    = (int) round( ( strtotime( $to ) - strtotime( $from ) ) / DAY_IN_SECONDS ) + 1;
+        $prev_to = gmdate( 'Y-m-d', strtotime( $from . ' -1 day' ) );
+        return array( gmdate( 'Y-m-d', strtotime( $prev_to . ' -' . ( $days - 1 ) . ' days' ) ), $prev_to );
+    }
+
+    /** Every bucket in the range, so charts show quiet days as zero instead of skipping them. */
+    public static function periods( $from, $to, $group_by ) {
+        // 'o-\\WW' matches MySQL's '%x-W%v' (ISO weeks).
+        $format = $group_by === 'week' ? 'o-\\WW' : ( $group_by === 'month' ? 'Y-m' : 'Y-m-d' );
+        $out    = array();
+        $end    = strtotime( $to );
+        for ( $day = strtotime( $from ); $day <= $end; $day = strtotime( '+1 day', $day ) ) {
+            $out[ gmdate( $format, $day ) ] = true;
+        }
+        return array_map( 'strval', array_keys( $out ) );
+    }
+
+    /** Revenue and booking totals per bucket of the previous period, lined up with the current one. */
+    public static function previous_trend( $from, $to, $group_by = 'day' ) {
+        list( $pf, $pt ) = self::previous_range( $from, $to );
+        $t               = self::trend( $pf, $pt, $group_by );
+        $rev             = array_fill_keys( $t['periods'], 0 );
+        foreach ( $t['bookings'] as $r ) {
+            $rev[ $r->period ] = ( $rev[ $r->period ] ?? 0 ) + (int) $r->revenue;
+        }
+        return array( 'periods' => $t['periods'], 'revenue' => array_values( $rev ) );
     }
 
     /**
@@ -135,6 +165,7 @@ class BTBI_Stats {
         ) );
 
         return array(
+            'periods'  => self::periods( $from, $to, $group_by ),
             'sessions' => $sessions,
             'bookings' => $bookings,
         );
@@ -158,8 +189,9 @@ class BTBI_Stats {
             self::lo( $from ), self::hi( $to )
         ) );
 
+        // Phone bookings never pass through the website, so they are not a funnel step.
         $confirmed = (int) $wpdb->get_var( $wpdb->prepare(
-            "SELECT COUNT(*) FROM {$bt} WHERE booked_at >= %s AND booked_at < %s",
+            "SELECT COUNT(*) FROM {$bt} WHERE channel_group != 'staff_phone' AND booked_at >= %s AND booked_at < %s",
             self::lo( $from ), self::hi( $to )
         ) );
 
@@ -175,7 +207,7 @@ class BTBI_Stats {
         for ( $i = 1; $i < count( $steps ); $i++ ) {
             $prev = $steps[ $i - 1 ]['value'];
             $steps[ $i ]['dropoff'] = $prev > 0
-                ? round( ( $prev - $steps[ $i ]['value'] ) / $prev * 100, 1 )
+                ? max( 0, round( ( $prev - $steps[ $i ]['value'] ) / $prev * 100, 1 ) )
                 : 0;
             $steps[ $i ]['rate'] = $prev > 0
                 ? round( $steps[ $i ]['value'] / $prev * 100, 1 )
@@ -215,19 +247,33 @@ class BTBI_Stats {
             );
         }
 
+        $seen = array();
+        foreach ( $visits as $v ) {
+            $seen[ $v->channel_sub ] = true;
+        }
+        foreach ( array_keys( $book_map ) as $sub ) {
+            if ( ! isset( $seen[ $sub ] ) ) {
+                $visits[] = (object) array( 'channel_sub' => $sub, 'visits' => 0, 'clicks' => 0 );
+            }
+        }
+
         $result = array();
         foreach ( $visits as $v ) {
-            $sub = $v->channel_sub;
+            $sub = (string) $v->channel_sub;
             $bk  = $book_map[ $sub ] ?? array( 'bookings' => 0, 'revenue' => 0 );
             $result[] = array(
                 'channel_sub' => $sub,
-                'label'       => BTBI_Source::channel_sub_label( $sub ),
+                'group'       => BTBI_Bookings::group_for_sub( $sub ),
+                'label'       => $sub === '' ? __( 'Unknown', 'btbi' ) : BTBI_Source::channel_sub_label( $sub ),
                 'visits'      => (int) $v->visits,
                 'clicks'      => (int) $v->clicks,
                 'bookings'    => $bk['bookings'],
                 'revenue'     => $bk['revenue'],
             );
         }
+        usort( $result, function ( $a, $b ) {
+            return array( $b['bookings'], $b['visits'] ) <=> array( $a['bookings'], $a['visits'] );
+        } );
 
         return $result;
     }
@@ -324,7 +370,7 @@ class BTBI_Stats {
     }
 
     /**
-     * Conversion rate trend: bookings / visits per time bucket.
+     * Conversion rate trend: website bookings / visits per time bucket (phone bookings excluded).
      */
     public static function conversion_trend( $from, $to, $group_by = 'day' ) {
         global $wpdb;
@@ -343,7 +389,7 @@ class BTBI_Stats {
 
         $bookings = $wpdb->get_results( $wpdb->prepare(
             "SELECT {$date_expr_b} as period, COUNT(*) as bookings
-             FROM {$bt} WHERE booked_at >= %s AND booked_at < %s
+             FROM {$bt} WHERE channel_group != 'staff_phone' AND booked_at >= %s AND booked_at < %s
              GROUP BY period ORDER BY period",
             self::lo( $from ), self::hi( $to )
         ) );
@@ -357,18 +403,15 @@ class BTBI_Stats {
             $book_map[ $b->period ] = (int) $b->bookings;
         }
 
-        $periods = array_unique( array_merge( array_keys( $visit_map ), array_keys( $book_map ) ) );
-        sort( $periods );
-
         $result = array();
-        foreach ( $periods as $p ) {
+        foreach ( self::periods( $from, $to, $group_by ) as $p ) {
             $v = $visit_map[ $p ] ?? 0;
             $b = $book_map[ $p ] ?? 0;
             $result[] = array(
                 'period'     => $p,
                 'visits'     => $v,
                 'bookings'   => $b,
-                'rate'       => $v > 0 ? round( $b / $v * 100, 2 ) : 0,
+                'rate'       => $v > 0 ? round( $b / $v * 100, 2 ) : null,
             );
         }
 
@@ -411,17 +454,22 @@ class BTBI_Stats {
 
         $csv = array();
         $csv[] = array( 'Date', 'Visits', 'Organic', 'Direct', 'Paid', 'Appt Clicks', 'Popup Opens', 'Started Booking', 'Bookings', 'Revenue (EUR)' );
+        $by_day = array();
         foreach ( $rows as $r ) {
-            $bk = $book_map[ $r->day ] ?? array( 'bookings' => 0, 'revenue' => 0 );
+            $by_day[ $r->day ] = $r;
+        }
+        foreach ( self::periods( $from, $to, 'day' ) as $day ) {
+            $r  = $by_day[ $day ] ?? null;
+            $bk = $book_map[ $day ] ?? array( 'bookings' => 0, 'revenue' => 0 );
             $csv[] = array(
-                $r->day,
-                $r->visits,
-                $r->organic,
-                $r->direct,
-                $r->paid,
-                $r->appt_clicks,
-                $r->popup_opens,
-                $r->interactions,
+                $day,
+                $r->visits ?? 0,
+                $r->organic ?? 0,
+                $r->direct ?? 0,
+                $r->paid ?? 0,
+                $r->appt_clicks ?? 0,
+                $r->popup_opens ?? 0,
+                $r->interactions ?? 0,
                 $bk['bookings'],
                 number_format( $bk['revenue'] / 100, 2, '.', '' ),
             );
@@ -441,7 +489,7 @@ class BTBI_Stats {
 
     // Results are cached briefly; bump_cache() invalidates after imports and syncs.
     public static function cached( $name, $args, $callback ) {
-        $key  = 'btbi_c_' . md5( $name . '|' . wp_json_encode( $args ) . '|' . get_option( 'btbi_cache_ver', '1' ) );
+        $key  = 'btbi_c_' . md5( BTBI_VERSION . '|' . $name . '|' . wp_json_encode( $args ) . '|' . get_option( 'btbi_cache_ver', '1' ) );
         $data = get_transient( $key );
         if ( $data === false ) {
             $data = call_user_func_array( $callback, $args );
@@ -454,7 +502,7 @@ class BTBI_Stats {
         update_option( 'btbi_cache_ver', (string) microtime( true ), false );
     }
 
-    private static function date_group_expr( $col, $group_by ) {
+    public static function date_group_expr( $col, $group_by ) {
         switch ( $group_by ) {
             case 'week':
                 return "DATE_FORMAT({$col}, '%x-W%v')";

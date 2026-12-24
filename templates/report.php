@@ -6,10 +6,9 @@ if ( $notice ) {
     delete_transient( 'btbi_report_notice_' . get_current_user_id() );
 }
 $first = strtotime( wp_date( 'Y-m-01' ) );
+BTBI_Admin::page_start( __( 'Monthly Report', 'btbi' ), __( 'A one-page summary to print, save as PDF or email. It never contains patient details.', 'btbi' ), false );
 ?>
-<div class="wrap btbi-wrap btbi-report-page">
-    <div class="btbi-header btbi-no-print">
-        <h1><?php esc_html_e( 'Monthly Report', 'btbi' ); ?></h1>
+    <div class="btbi-filters btbi-no-print">
         <form method="get" class="btbi-controls">
             <input type="hidden" name="page" value="btbi-report" />
             <label for="btbi-report-month" class="screen-reader-text"><?php esc_html_e( 'Month', 'btbi' ); ?></label>
@@ -23,7 +22,7 @@ $first = strtotime( wp_date( 'Y-m-01' ) );
                     </option>
                 <?php endfor; ?>
             </select>
-            <button type="button" class="button button-primary" onclick="window.print()"><?php esc_html_e( 'Print / Save as PDF', 'btbi' ); ?></button>
+            <button type="button" class="btbi-btn btbi-btn--primary" onclick="window.print()"><?php esc_html_e( 'Print / Save as PDF', 'btbi' ); ?></button>
         </form>
     </div>
 
@@ -36,9 +35,9 @@ $first = strtotime( wp_date( 'Y-m-01' ) );
             <input type="hidden" name="action" value="btbi_send_report" />
             <input type="hidden" name="month" value="<?php echo esc_attr( $month ); ?>" />
             <?php wp_nonce_field( 'btbi_send_report' ); ?>
-            <button type="submit" name="to_me" value="1" class="button"><?php esc_html_e( 'Email this report to me', 'btbi' ); ?></button>
+            <button type="submit" name="to_me" value="1" class="btbi-btn"><?php esc_html_e( 'Email this report to me', 'btbi' ); ?></button>
             <?php if ( BTBI_Report::recipients() ) : ?>
-                <button type="submit" class="button"><?php esc_html_e( 'Email to report recipients', 'btbi' ); ?></button>
+                <button type="submit" class="btbi-btn"><?php esc_html_e( 'Email to report recipients', 'btbi' ); ?></button>
             <?php endif; ?>
             <span class="description">
                 <?php

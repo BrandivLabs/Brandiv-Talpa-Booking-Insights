@@ -1,10 +1,10 @@
 # Open questions
 
-> **Last updated:** 2026-12-24 (plugin version 1.1.0). Answered items are ticked with what was found.
+> **Last updated:** 2026-12-24 (plugin version 1.2.0). Answered items are ticked with what was found.
 
 ## Before go-live
 
-- [ ] **Live install:** install 1.1.0 on talpadent.lu (staging first, if one exists). Confirm the live WordPress and PHP versions (tested locally on PHP 8.2).
+- [ ] **Live install:** install 1.2.0 on talpadent.lu (staging first, if one exists). Confirm the live WordPress and PHP versions (tested locally on PHP 8.2).
 - [ ] **Location-tabs bug on the live site:** the tabs widget on "Accueil" and "Page d'accueil" has CSS ID `doctena-trigger`, so clicking a clinic tab opens the booking window. Remove the ID in Elementor (tabs widget → Advanced → CSS ID). Fixed on the local copy only.
 
 ## Tracking and consent

@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the Brandiv Talpa Booking Insights plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Brandiv Talpa Booking Insights 1.1.0\n"
-"Report-Msgid-Bugs-To: \n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"Project-Id-Version: Brandiv Talpa Booking Insights 1.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/Brandiv-Talpa-Booking-Insights\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T15:29:54+00:00\n"
+"POT-Creation-Date: 2026-12-24T19:48:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: btbi\n"
@@ -31,74 +31,156 @@ msgstr ""
 
 #: includes/class-btbi-admin.php:15
 #: includes/class-btbi-admin.php:16
-#: templates/overview.php:4
+#: includes/class-btbi-admin.php:91
 msgid "Booking Insights"
 msgstr ""
 
 #: includes/class-btbi-admin.php:24
+#: includes/class-btbi-admin.php:72
+#: templates/overview.php:4
 msgid "Overview"
 msgstr ""
 
 #: includes/class-btbi-admin.php:25
-#: templates/abandoned.php:4
+#: templates/abandoned.php:3
 msgid "Abandoned Bookings"
 msgstr ""
 
 #: includes/class-btbi-admin.php:25
-#: templates/abandoned.php:36
+#: includes/class-btbi-admin.php:73
+#: templates/abandoned.php:7
 msgid "Abandoned"
 msgstr ""
 
 #: includes/class-btbi-admin.php:26
-#: templates/recovered.php:4
+#: templates/recovered.php:3
 msgid "Recovered Bookings"
 msgstr ""
 
 #: includes/class-btbi-admin.php:26
-#: templates/abandoned.php:37
-#: templates/recovered.php:18
+#: includes/class-btbi-admin.php:74
+#: templates/abandoned.php:8
+#: templates/recovered.php:8
+#: assets/js/screens.js:105
 msgid "Recovered"
 msgstr ""
 
 #: includes/class-btbi-admin.php:27
-#: templates/lost-leads.php:4
-#: templates/lost-leads.php:18
+#: includes/class-btbi-admin.php:75
+#: templates/lost-leads.php:3
+#: templates/lost-leads.php:10
 msgid "Lost Leads"
 msgstr ""
 
 #: includes/class-btbi-admin.php:28
-#: templates/google-search.php:4
+#: templates/google-search.php:3
 msgid "Google Search Leads"
 msgstr ""
 
 #: includes/class-btbi-admin.php:28
+#: includes/class-btbi-admin.php:76
 msgid "Google Search"
 msgstr ""
 
 #: includes/class-btbi-admin.php:29
-#: templates/direct-leads.php:4
+#: includes/class-btbi-admin.php:77
+#: templates/direct-leads.php:3
 msgid "Direct Leads"
 msgstr ""
 
 #: includes/class-btbi-admin.php:30
-#: templates/all-bookings.php:4
+#: includes/class-btbi-admin.php:78
+#: templates/all-bookings.php:7
 msgid "All Bookings"
 msgstr ""
 
 #: includes/class-btbi-admin.php:31
-#: templates/report.php:12
+#: includes/class-btbi-admin.php:79
+#: templates/report.php:9
 msgid "Monthly Report"
 msgstr ""
 
 #: includes/class-btbi-admin.php:32
+#: includes/class-btbi-admin.php:80
+#: templates/logs.php:3
 msgid "Logs"
 msgstr ""
 
 #: includes/class-btbi-admin.php:35
+#: includes/class-btbi-admin.php:83
+#: templates/settings.php:5
 msgid "Settings"
 msgstr ""
 
-#: includes/class-btbi-admin.php:243
+#: includes/class-btbi-admin.php:93
+msgid "Booking Insights screens"
+msgstr ""
+
+#: includes/class-btbi-admin.php:115
+msgid "7 days"
+msgstr ""
+
+#: includes/class-btbi-admin.php:116
+msgid "30 days"
+msgstr ""
+
+#: includes/class-btbi-admin.php:117
+msgid "90 days"
+msgstr ""
+
+#: includes/class-btbi-admin.php:118
+#: includes/class-btbi-report.php:147
+#: includes/class-btbi-report.php:182
+msgid "This month"
+msgstr ""
+
+#: includes/class-btbi-admin.php:119
+msgid "Last month"
+msgstr ""
+
+#: includes/class-btbi-admin.php:120
+msgid "This year"
+msgstr ""
+
+#: includes/class-btbi-admin.php:121
+msgid "12 months"
+msgstr ""
+
+#: includes/class-btbi-admin.php:125
+msgid "Date range"
+msgstr ""
+
+#: includes/class-btbi-admin.php:131
+msgid "From date"
+msgstr ""
+
+#: includes/class-btbi-admin.php:133
+msgid "To date"
+msgstr ""
+
+#: includes/class-btbi-admin.php:143
+#: templates/all-bookings.php:15
+#: templates/direct-leads.php:6
+msgid "Filter by channel"
+msgstr ""
+
+#: includes/class-btbi-admin.php:144
+#: templates/all-bookings.php:16
+msgid "All Channels"
+msgstr ""
+
+#: includes/class-btbi-admin.php:168
+#: templates/overview.php:72
+#: templates/overview.php:80
+#: assets/js/core.js:495
+msgid "Show as table"
+msgstr ""
+
+#: includes/class-btbi-admin.php:186
+msgid "Pagination"
+msgstr ""
+
+#: includes/class-btbi-admin.php:365
 msgid "Unknown channel."
 msgstr ""
 
@@ -226,6 +308,7 @@ msgid "Booking Insights Viewer"
 msgstr ""
 
 #: includes/class-btbi-report.php:55
+#: assets/js/core.js:258
 msgid "new"
 msgstr ""
 
@@ -235,34 +318,36 @@ msgstr ""
 
 #: includes/class-btbi-report.php:88
 #: includes/class-btbi-source.php:176
-#: templates/all-bookings.php:28
-#: assets/js/dashboard.js:23
+#: templates/all-bookings.php:17
+#: templates/overview.php:10
+#: assets/js/core.js:24
 msgid "SEO & Maps"
 msgstr ""
 
 #: includes/class-btbi-report.php:89
 #: includes/class-btbi-source.php:177
 #: includes/class-btbi-source.php:188
-#: templates/abandoned.php:29
-#: templates/all-bookings.php:29
-#: templates/direct-leads.php:42
-#: templates/lost-leads.php:29
-#: assets/js/dashboard.js:24
-#: assets/js/screens.js:52
+#: templates/all-bookings.php:18
+#: templates/direct-leads.php:8
+#: templates/overview.php:11
+#: assets/js/core.js:25
+#: assets/js/core.js:32
 msgid "Direct"
 msgstr ""
 
 #: includes/class-btbi-report.php:90
 #: includes/class-btbi-source.php:178
-#: templates/all-bookings.php:30
-#: assets/js/dashboard.js:25
+#: templates/all-bookings.php:19
+#: templates/overview.php:12
+#: assets/js/core.js:26
 msgid "Staff / Phone"
 msgstr ""
 
 #: includes/class-btbi-report.php:91
 #: includes/class-btbi-source.php:179
-#: templates/all-bookings.php:31
-#: assets/js/dashboard.js:26
+#: templates/all-bookings.php:20
+#: templates/overview.php:13
+#: assets/js/core.js:27
 msgid "Other"
 msgstr ""
 
@@ -283,10 +368,16 @@ msgstr ""
 #: includes/class-btbi-report.php:161
 #: includes/class-btbi-report.php:168
 #: includes/class-btbi-report.php:196
-#: templates/all-bookings.php:19
-#: templates/google-search.php:80
-#: templates/overview.php:114
-#: templates/settings.php:68
+#: templates/all-bookings.php:31
+#: templates/google-search.php:40
+#: templates/overview.php:27
+#: templates/overview.php:29
+#: templates/overview.php:68
+#: templates/overview.php:87
+#: templates/overview.php:91
+#: templates/overview.php:107
+#: templates/settings.php:11
+#: templates/settings.php:307
 msgid "Revenue"
 msgstr ""
 
@@ -295,10 +386,14 @@ msgstr ""
 #: includes/class-btbi-report.php:161
 #: includes/class-btbi-report.php:168
 #: includes/class-btbi-report.php:196
-#: templates/google-search.php:79
-#: templates/overview.php:113
-#: assets/js/dashboard.js:254
-#: assets/js/screens.js:319
+#: templates/all-bookings.php:41
+#: templates/google-search.php:39
+#: templates/overview.php:33
+#: templates/overview.php:69
+#: templates/overview.php:87
+#: templates/overview.php:91
+#: templates/overview.php:106
+#: assets/js/screens.js:181
 msgid "Bookings"
 msgstr ""
 
@@ -307,7 +402,7 @@ msgid "Website visits"
 msgstr ""
 
 #: includes/class-btbi-report.php:112
-#: assets/js/screens.js:318
+#: assets/js/screens.js:180
 msgid "Appointment clicks"
 msgstr ""
 
@@ -317,7 +412,8 @@ msgstr ""
 
 #: includes/class-btbi-report.php:132
 #: includes/class-btbi-report.php:161
-#: templates/all-bookings.php:49
+#: templates/all-bookings.php:55
+#: templates/overview.php:87
 msgid "Channel"
 msgstr ""
 
@@ -329,15 +425,19 @@ msgstr ""
 #: includes/class-btbi-report.php:161
 #: includes/class-btbi-report.php:196
 #: includes/class-btbi-report.php:204
+#: templates/abandoned.php:27
 #: templates/direct-leads.php:30
-#: templates/google-search.php:77
-#: templates/overview.php:110
-#: assets/js/dashboard.js:29
+#: templates/google-search.php:37
+#: templates/overview.php:35
+#: templates/overview.php:70
+#: templates/overview.php:87
+#: templates/overview.php:102
+#: assets/js/dashboard.js:13
 msgid "Visits"
 msgstr ""
 
 #: includes/class-btbi-report.php:142
-#: templates/overview.php:82
+#: templates/overview.php:57
 msgid "Booking funnel"
 msgstr ""
 
@@ -359,13 +459,8 @@ msgstr ""
 
 #: includes/class-btbi-report.php:147
 #: includes/class-btbi-report.php:182
+#: templates/overview.php:67
 msgid "Measure"
-msgstr ""
-
-#: includes/class-btbi-report.php:147
-#: includes/class-btbi-report.php:182
-#: templates/overview.php:9
-msgid "This month"
 msgstr ""
 
 #: includes/class-btbi-report.php:148
@@ -385,7 +480,7 @@ msgid "Estimated revenue from lost leads"
 msgstr ""
 
 #: includes/class-btbi-report.php:161
-#: templates/overview.php:90
+#: templates/overview.php:86
 msgid "Channels in detail"
 msgstr ""
 
@@ -394,6 +489,7 @@ msgid "How patients heard about us"
 msgstr ""
 
 #: includes/class-btbi-report.php:168
+#: templates/overview.php:91
 msgid "Answer"
 msgstr ""
 
@@ -418,24 +514,25 @@ msgid "Google search"
 msgstr ""
 
 #: includes/class-btbi-report.php:189
-#: templates/google-search.php:52
+#: templates/google-search.php:46
 msgid "Top search queries"
 msgstr ""
 
 #: includes/class-btbi-report.php:189
-#: templates/google-search.php:57
+#: templates/google-search.php:49
 msgid "Query"
 msgstr ""
 
 #: includes/class-btbi-report.php:189
-#: templates/google-search.php:58
+#: templates/google-search.php:50
 msgid "Clicks"
 msgstr ""
 
 #: includes/class-btbi-report.php:189
-#: templates/google-search.php:59
-#: assets/js/screens.js:320
-#: assets/js/screens.js:329
+#: templates/google-search.php:28
+#: templates/google-search.php:35
+#: templates/google-search.php:51
+#: assets/js/screens.js:187
 msgid "Impressions"
 msgstr ""
 
@@ -444,19 +541,19 @@ msgid "Position"
 msgstr ""
 
 #: includes/class-btbi-report.php:196
-#: templates/overview.php:104
+#: templates/overview.php:98
 msgid "Top landing pages"
 msgstr ""
 
 #: includes/class-btbi-report.php:196
-#: templates/google-search.php:74
-#: templates/overview.php:108
+#: templates/google-search.php:34
+#: templates/overview.php:101
 msgid "Page"
 msgstr ""
 
 #: includes/class-btbi-report.php:196
-#: templates/google-search.php:78
-#: templates/overview.php:112
+#: templates/google-search.php:38
+#: templates/overview.php:105
 msgid "Appt clicks"
 msgstr ""
 
@@ -465,22 +562,25 @@ msgid "Bookings come from the Doctena import; bookings with no matching website 
 msgstr ""
 
 #: includes/class-btbi-report.php:205
-#: assets/js/dashboard.js:30
+#: assets/js/dashboard.js:14
 msgid "Clicked appointment"
 msgstr ""
 
 #: includes/class-btbi-report.php:206
-#: assets/js/dashboard.js:31
-msgid "Popup opened"
+#: assets/js/dashboard.js:15
+msgid "Opened booking window"
 msgstr ""
 
 #: includes/class-btbi-report.php:207
-#: assets/js/dashboard.js:32
+#: templates/abandoned.php:6
+#: templates/direct-leads.php:32
+#: assets/js/dashboard.js:16
+#: assets/js/screens.js:275
 msgid "Started booking"
 msgstr ""
 
 #: includes/class-btbi-report.php:208
-#: assets/js/dashboard.js:33
+#: assets/js/dashboard.js:17
 msgid "Confirmed booking"
 msgstr ""
 
@@ -511,318 +611,277 @@ msgid "Some report email addresses were not valid and were removed."
 msgstr ""
 
 #: includes/class-btbi-source.php:186
-#: assets/js/screens.js:50
+#: assets/js/core.js:30
 msgid "SEO (Organic Search)"
 msgstr ""
 
 #: includes/class-btbi-source.php:187
-#: templates/abandoned.php:28
-#: templates/lost-leads.php:28
-#: assets/js/screens.js:51
+#: assets/js/core.js:31
 msgid "Maps"
 msgstr ""
 
 #: includes/class-btbi-source.php:189
-#: assets/js/screens.js:53
+#: assets/js/core.js:33
 msgid "Direct - word of mouth"
 msgstr ""
 
 #: includes/class-btbi-source.php:190
-#: assets/js/screens.js:54
+#: assets/js/core.js:34
 msgid "Direct - returning customer"
 msgstr ""
 
 #: includes/class-btbi-source.php:191
-#: assets/js/screens.js:55
+#: assets/js/core.js:35
 msgid "Staff / phone booking"
 msgstr ""
 
 #: includes/class-btbi-source.php:192
-#: templates/abandoned.php:31
-#: templates/lost-leads.php:31
-#: assets/js/screens.js:56
+#: assets/js/core.js:36
 msgid "Google Ads"
 msgstr ""
 
 #: includes/class-btbi-source.php:193
-#: assets/js/screens.js:57
+#: assets/js/core.js:37
 msgid "Microsoft Ads"
 msgstr ""
 
 #: includes/class-btbi-source.php:194
-#: templates/abandoned.php:30
-#: templates/lost-leads.php:30
-#: assets/js/screens.js:58
+#: assets/js/core.js:38
 msgid "Social"
 msgstr ""
 
 #: includes/class-btbi-source.php:195
-#: assets/js/screens.js:59
+#: assets/js/core.js:39
 msgid "Email"
 msgstr ""
 
 #: includes/class-btbi-source.php:196
-#: assets/js/screens.js:60
+#: assets/js/core.js:40
 msgid "AI"
 msgstr ""
 
 #: includes/class-btbi-source.php:197
-#: templates/abandoned.php:32
-#: templates/lost-leads.php:32
-#: assets/js/screens.js:61
+#: assets/js/core.js:41
 msgid "Referral"
 msgstr ""
 
-#: templates/abandoned.php:6
-#: templates/all-bookings.php:6
-#: templates/direct-leads.php:6
-#: templates/google-search.php:6
-#: templates/lost-leads.php:6
-#: templates/overview.php:6
-#: templates/recovered.php:6
-msgid "Date range"
+#: includes/class-btbi-stats.php:267
+msgid "Unknown"
 msgstr ""
 
-#: templates/abandoned.php:7
-#: templates/all-bookings.php:7
-#: templates/direct-leads.php:7
-#: templates/google-search.php:7
-#: templates/lost-leads.php:7
-#: templates/overview.php:7
-#: templates/recovered.php:7
-msgid "Last 7 days"
+#: templates/abandoned.php:3
+msgid "Visitors who started booking and did not finish."
 msgstr ""
 
-#: templates/abandoned.php:8
-#: templates/all-bookings.php:8
-#: templates/direct-leads.php:8
-#: templates/google-search.php:8
-#: templates/lost-leads.php:8
-#: templates/overview.php:8
-#: templates/recovered.php:8
-msgid "Last 30 days"
+#: templates/abandoned.php:5
+#: templates/logs.php:5
+msgid "All"
 msgstr ""
 
 #: templates/abandoned.php:9
-#: templates/all-bookings.php:9
-#: templates/direct-leads.php:9
-#: templates/google-search.php:9
-#: templates/lost-leads.php:9
-#: templates/overview.php:11
-#: templates/recovered.php:9
-msgid "Last 90 days"
-msgstr ""
-
-#: templates/abandoned.php:10
-#: templates/all-bookings.php:10
-#: templates/direct-leads.php:10
-#: templates/google-search.php:11
-#: templates/lost-leads.php:10
-#: templates/overview.php:13
-#: templates/recovered.php:10
-msgid "Custom"
-msgstr ""
-
-#: templates/abandoned.php:12
-#: templates/all-bookings.php:12
-#: templates/direct-leads.php:12
-#: templates/google-search.php:13
-#: templates/logs.php:20
-#: templates/lost-leads.php:12
-#: templates/overview.php:15
-#: templates/recovered.php:12
-msgid "From date"
-msgstr ""
-
-#: templates/abandoned.php:13
-#: templates/all-bookings.php:13
-#: templates/direct-leads.php:13
-#: templates/google-search.php:14
-#: templates/logs.php:21
-#: templates/lost-leads.php:13
-#: templates/overview.php:16
-#: templates/recovered.php:13
-msgid "To date"
-msgstr ""
-
-#: templates/abandoned.php:18
-msgid "Total Abandoned"
-msgstr ""
-
-#: templates/abandoned.php:19
-#: templates/recovered.php:21
-msgid "Recovery Rate"
-msgstr ""
-
-#: templates/abandoned.php:20
-msgid "Avg Time in Popup"
-msgstr ""
-
-#: templates/abandoned.php:21
-msgid "Top Abandoning Page"
-msgstr ""
-
-#: templates/abandoned.php:25
-#: templates/all-bookings.php:26
-#: templates/direct-leads.php:40
-#: templates/lost-leads.php:25
-msgid "Filter by channel"
-msgstr ""
-
-#: templates/abandoned.php:26
-#: templates/all-bookings.php:27
-#: templates/lost-leads.php:26
-msgid "All Channels"
-msgstr ""
-
-#: templates/abandoned.php:27
-#: templates/lost-leads.php:27
-msgid "SEO (Organic)"
-msgstr ""
-
-#: templates/abandoned.php:34
-msgid "Filter by status"
-msgstr ""
-
-#: templates/abandoned.php:35
-msgid "All Statuses"
-msgstr ""
-
-#: templates/abandoned.php:38
+#: assets/js/screens.js:121
 msgid "Lost"
 msgstr ""
 
-#: templates/abandoned.php:45
-#: templates/direct-leads.php:52
-#: templates/google-search.php:93
-#: templates/lost-leads.php:39
+#: templates/abandoned.php:16
+msgid "Total Abandoned"
+msgstr ""
+
+#: templates/abandoned.php:16
+msgid "Includes those later recovered or lost"
+msgstr ""
+
+#: templates/abandoned.php:17
+#: templates/recovered.php:10
+msgid "Recovery Rate"
+msgstr ""
+
+#: templates/abandoned.php:17
+msgid "Came back and booked"
+msgstr ""
+
+#: templates/abandoned.php:18
+msgid "Avg time in booking window"
+msgstr ""
+
+#: templates/abandoned.php:18
+msgid "minutes:seconds"
+msgstr ""
+
+#: templates/abandoned.php:19
+msgid "Top Abandoning Page"
+msgstr ""
+
+#: templates/abandoned.php:23
+msgid "Unfinished bookings over time"
+msgstr ""
+
+#: templates/abandoned.php:23
+msgid "By the day the visit started. Under 24 hours old counts as \"started booking\"; after 30 days it counts as lost."
+msgstr ""
+
+#: templates/abandoned.php:28
+msgid "Filter by status"
+msgstr ""
+
+#: templates/abandoned.php:36
+#: templates/direct-leads.php:42
+#: templates/google-search.php:63
+#: templates/lost-leads.php:22
 msgid "Date"
 msgstr ""
 
-#: templates/abandoned.php:46
+#: templates/abandoned.php:37
 msgid "Visitor"
 msgstr ""
 
-#: templates/abandoned.php:47
-#: templates/lost-leads.php:40
+#: templates/abandoned.php:38
+#: templates/lost-leads.php:23
 msgid "Source / Channel"
 msgstr ""
 
-#: templates/abandoned.php:48
-#: templates/all-bookings.php:51
-#: templates/direct-leads.php:54
-#: templates/google-search.php:95
-#: templates/lost-leads.php:41
+#: templates/abandoned.php:39
+#: templates/all-bookings.php:57
+#: templates/direct-leads.php:44
+#: templates/google-search.php:65
+#: templates/lost-leads.php:24
 msgid "Landing Page"
 msgstr ""
 
-#: templates/abandoned.php:49
-#: templates/direct-leads.php:55
-#: templates/google-search.php:96
-#: templates/lost-leads.php:42
+#: templates/abandoned.php:40
+#: templates/direct-leads.php:45
+#: templates/google-search.php:66
+#: templates/lost-leads.php:25
 msgid "Pages"
 msgstr ""
 
-#: templates/abandoned.php:50
-#: templates/lost-leads.php:43
-msgid "Time in Popup"
+#: templates/abandoned.php:41
+#: templates/lost-leads.php:26
+msgid "Time in window"
 msgstr ""
 
-#: templates/abandoned.php:51
+#: templates/abandoned.php:42
 msgid "Last Seen"
 msgstr ""
 
-#: templates/abandoned.php:52
-#: templates/direct-leads.php:60
-#: templates/google-search.php:101
+#: templates/abandoned.php:43
+#: templates/direct-leads.php:49
+#: templates/google-search.php:70
 msgid "Status"
 msgstr ""
 
-#: templates/abandoned.php:57
-#: templates/all-bookings.php:56
-#: templates/direct-leads.php:65
-#: templates/google-search.php:106
-#: templates/logs.php:37
-#: templates/lost-leads.php:49
-#: templates/recovered.php:39
-msgid "Pagination"
+#: templates/all-bookings.php:4
+#: templates/settings.php:109
+msgid "Import bookings"
 msgstr ""
 
-#: templates/all-bookings.php:18
-msgid "Total Bookings"
+#: templates/all-bookings.php:8
+msgid "Every booking imported from Doctena, with the channel that brought it."
 msgstr ""
 
-#: templates/all-bookings.php:20
-msgid "Avg Booking Value"
-msgstr ""
-
-#: templates/all-bookings.php:21
-msgid "Top Service"
-msgstr ""
-
-#: templates/all-bookings.php:25
-msgid "Search bookings"
-msgstr ""
-
-#: templates/all-bookings.php:25
-msgid "Search service, source..."
-msgstr ""
-
-#: templates/all-bookings.php:33
-msgid "Rows per page"
-msgstr ""
-
-#: templates/all-bookings.php:34
-msgid "25 per page"
-msgstr ""
-
-#: templates/all-bookings.php:35
-msgid "50 per page"
-msgstr ""
-
-#: templates/all-bookings.php:36
-msgid "100 per page"
-msgstr ""
-
-#: templates/all-bookings.php:38
-#: templates/overview.php:27
+#: templates/all-bookings.php:10
+#: templates/overview.php:7
 msgid "Export CSV"
 msgstr ""
 
+#: templates/all-bookings.php:14
+msgid "Search bookings"
+msgstr ""
+
+#: templates/all-bookings.php:14
+msgid "Search service, practitioner, page…"
+msgstr ""
+
+#: templates/all-bookings.php:22
+msgid "Rows per page"
+msgstr ""
+
+#: templates/all-bookings.php:23
+msgid "25 per page"
+msgstr ""
+
+#: templates/all-bookings.php:24
+msgid "50 per page"
+msgstr ""
+
+#: templates/all-bookings.php:25
+msgid "100 per page"
+msgstr ""
+
+#: templates/all-bookings.php:32
+msgid "Total Bookings"
+msgstr ""
+
+#: templates/all-bookings.php:33
+msgid "Avg Booking Value"
+msgstr ""
+
+#: templates/all-bookings.php:34
+msgid "Top Service"
+msgstr ""
+
+#: templates/all-bookings.php:38
+msgid "Bookings over time"
+msgstr ""
+
 #: templates/all-bookings.php:44
-msgid "Booked"
-msgstr ""
-
-#: templates/all-bookings.php:45
-msgid "Customer"
-msgstr ""
-
-#: templates/all-bookings.php:46
-#: templates/recovered.php:32
-#: templates/settings.php:331
-msgid "Service"
-msgstr ""
-
-#: templates/all-bookings.php:47
-msgid "Practitioner"
-msgstr ""
-
-#: templates/all-bookings.php:48
-#: templates/logs.php:48
-#: templates/recovered.php:33
-msgid "Value"
-msgstr ""
-
-#: templates/all-bookings.php:50
-msgid "Heard About Us"
-msgstr ""
-
-#: templates/all-bookings.php:59
 msgid "Change a booking's channel with the dropdown if the automatic match is wrong. Bookings with no matching website visit are counted as Staff / Phone. Search covers service, practitioner, channel, \"heard about us\" and landing page (patient details are encrypted, so they are not searchable)."
 msgstr ""
 
-#: templates/all-bookings.php:61
+#: templates/all-bookings.php:45
 msgid "Full customer details are only visible to administrators."
+msgstr ""
+
+#: templates/all-bookings.php:50
+msgid "Booked"
+msgstr ""
+
+#: templates/all-bookings.php:51
+msgid "Customer"
+msgstr ""
+
+#: templates/all-bookings.php:52
+#: templates/recovered.php:25
+#: templates/settings.php:131
+msgid "Service"
+msgstr ""
+
+#: templates/all-bookings.php:53
+msgid "Practitioner"
+msgstr ""
+
+#: templates/all-bookings.php:54
+#: templates/logs.php:42
+#: templates/recovered.php:26
+msgid "Value"
+msgstr ""
+
+#: templates/all-bookings.php:56
+msgid "Heard About Us"
+msgstr ""
+
+#: templates/direct-leads.php:3
+msgid "Visitors who typed the address, used a bookmark or came back."
+msgstr ""
+
+#: templates/direct-leads.php:7
+msgid "All Direct"
+msgstr ""
+
+#: templates/direct-leads.php:9
+msgid "Word of Mouth"
+msgstr ""
+
+#: templates/direct-leads.php:10
+msgid "Returning Customer"
+msgstr ""
+
+#: templates/direct-leads.php:16
+msgid "Direct Revenue"
+msgstr ""
+
+#: templates/direct-leads.php:17
+msgid "Direct Bookings"
 msgstr ""
 
 #: templates/direct-leads.php:18
@@ -830,1027 +889,1106 @@ msgid "Direct Visits"
 msgstr ""
 
 #: templates/direct-leads.php:19
-msgid "Direct Bookings"
-msgstr ""
-
-#: templates/direct-leads.php:20
-msgid "Direct Revenue"
-msgstr ""
-
-#: templates/direct-leads.php:21
-#: templates/google-search.php:38
+#: templates/google-search.php:22
 msgid "Conversion Rate"
 msgstr ""
 
-#: templates/direct-leads.php:25
+#: templates/direct-leads.php:19
+msgid "direct bookings ÷ direct visits"
+msgstr ""
+
+#: templates/direct-leads.php:24
+msgid "Direct visits over time"
+msgstr ""
+
+#: templates/direct-leads.php:26
 msgid "Sub-channel Breakdown"
 msgstr ""
 
 #: templates/direct-leads.php:29
-#: templates/direct-leads.php:53
+#: templates/direct-leads.php:43
 msgid "Sub-channel"
 msgstr ""
 
 #: templates/direct-leads.php:31
-#: templates/direct-leads.php:56
-#: templates/google-search.php:97
+#: templates/direct-leads.php:46
+#: templates/google-search.php:67
 msgid "Appt Clicks"
 msgstr ""
 
-#: templates/direct-leads.php:32
-msgid "Intents"
-msgstr ""
-
-#: templates/direct-leads.php:41
-msgid "All Direct"
-msgstr ""
-
-#: templates/direct-leads.php:43
-msgid "Word of Mouth"
-msgstr ""
-
-#: templates/direct-leads.php:44
-msgid "Returning Customer"
-msgstr ""
-
-#: templates/direct-leads.php:48
+#: templates/direct-leads.php:39
 msgid "Direct Sessions"
 msgstr ""
 
-#: templates/direct-leads.php:57
-#: templates/google-search.php:98
-msgid "Popup Opens"
+#: templates/direct-leads.php:47
+#: templates/google-search.php:68
+msgid "Window opens"
 msgstr ""
 
-#: templates/direct-leads.php:58
-#: templates/google-search.php:99
+#: templates/direct-leads.php:48
+#: templates/google-search.php:69
 msgid "Interactions"
 msgstr ""
 
-#: templates/direct-leads.php:59
-#: templates/google-search.php:100
-msgid "Intent"
+#: templates/google-search.php:3
+msgid "From a Google search to a booking."
 msgstr ""
 
-#: templates/google-search.php:10
-msgid "Last 12 months"
-msgstr ""
-
-#: templates/google-search.php:21
+#: templates/google-search.php:7
 msgid "Search Console is not connected, so Google clicks, impressions and search queries are empty. Website visits and bookings from search below are still tracked."
 msgstr ""
 
-#: templates/google-search.php:23
+#: templates/google-search.php:9
 msgid "Connect it in Settings."
 msgstr ""
 
-#: templates/google-search.php:31
-msgid "Search Visits"
-msgstr ""
-
-#: templates/google-search.php:35
-msgid "Search Bookings"
-msgstr ""
-
-#: templates/google-search.php:36
+#: templates/google-search.php:15
 msgid "Search Revenue"
 msgstr ""
 
-#: templates/google-search.php:40
+#: templates/google-search.php:16
+msgid "Search Bookings"
+msgstr ""
+
+#: templates/google-search.php:18
+msgid "Search Visits"
+msgstr ""
+
+#: templates/google-search.php:22
 msgid "search bookings ÷ search visits"
 msgstr ""
 
-#: templates/google-search.php:45
+#: templates/google-search.php:27
 msgid "Search traffic trend"
 msgstr ""
 
-#: templates/google-search.php:46
-msgid "Google clicks (Search Console) vs visits from search engines recorded on the site, and bookings from search. Google data arrives 2–3 days late."
+#: templates/google-search.php:27
+msgid "Google data arrives 2–3 days late."
 msgstr ""
 
-#: templates/google-search.php:47
-msgid "Search traffic trend chart"
+#: templates/google-search.php:28
+msgid "How often the site appeared in Google results."
 msgstr ""
 
-#: templates/google-search.php:53
-msgid "From Search Console. Google hides rare queries for privacy, so these add up to less than total clicks."
-msgstr ""
-
-#: templates/google-search.php:60
-msgid "CTR"
-msgstr ""
-
-#: templates/google-search.php:61
-msgid "Avg position"
-msgstr ""
-
-#: templates/google-search.php:69
+#: templates/google-search.php:31
 msgid "Top landing pages from search"
 msgstr ""
 
-#: templates/google-search.php:70
+#: templates/google-search.php:31
 msgid "Google clicks → site visits from search → appointment clicks → bookings, per page."
 msgstr ""
 
-#: templates/google-search.php:75
-msgid "Impr."
-msgstr ""
-
-#: templates/google-search.php:76
-#: templates/overview.php:109
-#: assets/js/screens.js:316
+#: templates/google-search.php:36
+#: templates/overview.php:104
+#: assets/js/screens.js:178
 msgid "Google clicks"
 msgstr ""
 
-#: templates/google-search.php:81
-#: templates/overview.php:115
+#: templates/google-search.php:41
+#: templates/overview.php:108
 msgid "Conv %"
 msgstr ""
 
-#: templates/google-search.php:89
+#: templates/google-search.php:46
+msgid "From Search Console. Google hides rare queries for privacy, so these add up to less than total clicks."
+msgstr ""
+
+#: templates/google-search.php:52
+msgid "CTR"
+msgstr ""
+
+#: templates/google-search.php:53
+msgid "Avg position"
+msgstr ""
+
+#: templates/google-search.php:60
 msgid "Search sessions"
 msgstr ""
 
-#: templates/google-search.php:94
+#: templates/google-search.php:64
 msgid "Source"
 msgstr ""
 
 #: templates/logs.php:3
-msgid "Booking Insights — Logs"
-msgstr ""
-
-#: templates/logs.php:5
-msgid "Log type"
+msgid "What the plugin has done, and any problems it met."
 msgstr ""
 
 #: templates/logs.php:6
-msgid "All"
-msgstr ""
-
-#: templates/logs.php:7
-#: templates/settings.php:13
+#: templates/settings.php:10
+#: templates/settings.php:249
+#: assets/js/screens.js:271
 msgid "Tracking"
 msgstr ""
 
-#: templates/logs.php:8
+#: templates/logs.php:7
+#: assets/js/screens.js:271
 msgid "Imports"
 msgstr ""
 
-#: templates/logs.php:9
+#: templates/logs.php:8
+#: assets/js/screens.js:271
 msgid "Search Console"
 msgstr ""
 
-#: templates/logs.php:10
+#: templates/logs.php:9
+#: assets/js/screens.js:271
 msgid "System"
 msgstr ""
 
 #: templates/logs.php:14
-msgid "Filter by severity"
+msgid "Activity"
 msgstr ""
 
 #: templates/logs.php:15
+msgid "Log type"
+msgstr ""
+
+#: templates/logs.php:20
+msgid "Filter by severity"
+msgstr ""
+
+#: templates/logs.php:21
 msgid "All severities"
 msgstr ""
 
-#: templates/logs.php:16
+#: templates/logs.php:22
+#: assets/js/screens.js:272
 msgid "Info"
 msgstr ""
 
-#: templates/logs.php:17
+#: templates/logs.php:23
+#: assets/js/screens.js:272
 msgid "Warning"
 msgstr ""
 
-#: templates/logs.php:18
+#: templates/logs.php:24
+#: assets/js/screens.js:272
 msgid "Error"
 msgstr ""
 
-#: templates/logs.php:22
-msgid "Filter"
-msgstr ""
-
 #: templates/logs.php:28
-#: templates/logs.php:43
+#: templates/logs.php:37
 msgid "Time"
 msgstr ""
 
-#: templates/logs.php:29
+#: templates/logs.php:28
 msgid "Type"
 msgstr ""
 
-#: templates/logs.php:30
+#: templates/logs.php:28
 msgid "Severity"
 msgstr ""
 
-#: templates/logs.php:31
+#: templates/logs.php:28
 msgid "Message"
 msgstr ""
 
-#: templates/logs.php:39
+#: templates/logs.php:34
 msgid "Recent Tracking Events"
 msgstr ""
 
-#: templates/logs.php:44
+#: templates/logs.php:34
+msgid "The latest 100 events, whatever the date range."
+msgstr ""
+
+#: templates/logs.php:38
 msgid "Session"
 msgstr ""
 
-#: templates/logs.php:45
+#: templates/logs.php:39
 msgid "Event"
 msgstr ""
 
-#: templates/logs.php:46
+#: templates/logs.php:40
 msgid "Path"
 msgstr ""
 
-#: templates/logs.php:47
+#: templates/logs.php:41
 msgid "Label"
 msgstr ""
 
-#: templates/lost-leads.php:19
+#: templates/lost-leads.php:3
+msgid "Started booking and did not return within 30 days."
+msgstr ""
+
+#: templates/lost-leads.php:9
 msgid "Estimated Lost Revenue"
 msgstr ""
 
-#: templates/lost-leads.php:20
+#: templates/lost-leads.php:9
+msgid "Lost leads × average booking value"
+msgstr ""
+
+#: templates/lost-leads.php:11
 msgid "Top Losing Channel"
 msgstr ""
 
-#: templates/lost-leads.php:21
+#: templates/lost-leads.php:12
 msgid "Top Losing Page"
 msgstr ""
 
-#: templates/lost-leads.php:44
+#: templates/lost-leads.php:16
+msgid "Lost leads over time"
+msgstr ""
+
+#: templates/lost-leads.php:16
+msgid "By the day they were counted as lost, 30 days after the visit."
+msgstr ""
+
+#: templates/lost-leads.php:19
+msgid "Lost visits"
+msgstr ""
+
+#: templates/lost-leads.php:19
+msgid "A higher engagement score means the visitor was closer to booking."
+msgstr ""
+
+#: templates/lost-leads.php:27
 msgid "Engagement"
 msgstr ""
 
-#: templates/overview.php:10
-msgid "Last month"
-msgstr ""
-
-#: templates/overview.php:12
-msgid "This year"
+#: templates/overview.php:5
+msgid "Where your bookings come from, and where visitors drop out."
 msgstr ""
 
 #: templates/overview.php:17
 msgid "Group by"
 msgstr ""
 
-#: templates/overview.php:18
+#: templates/overview.php:19
 msgid "Day"
 msgstr ""
 
-#: templates/overview.php:19
+#: templates/overview.php:20
 msgid "Week"
 msgstr ""
 
-#: templates/overview.php:20
-#: templates/report.php:15
+#: templates/overview.php:21
+#: templates/report.php:14
 msgid "Month"
 msgstr ""
 
 #: templates/overview.php:24
-msgid "Compare"
-msgstr ""
-
-#: templates/overview.php:26
-msgid "Apply"
+msgid "Compare with the previous period"
 msgstr ""
 
 #: templates/overview.php:34
-msgid "SEO & MAPS"
+msgid "Average value"
 msgstr ""
 
-#: templates/overview.php:36
-#: templates/overview.php:43
-#: templates/overview.php:50
-#: templates/overview.php:57
-msgid "bookings"
-msgstr ""
-
-#: templates/overview.php:41
-msgid "DIRECT"
-msgstr ""
-
-#: templates/overview.php:48
-msgid "STAFF / PHONE"
-msgstr ""
-
-#: templates/overview.php:55
-msgid "OTHER"
-msgstr ""
-
-#: templates/overview.php:74
-msgid "Revenue trend"
-msgstr ""
-
-#: templates/overview.php:75
+#: templates/overview.php:40
 msgid "Revenue trend chart"
 msgstr ""
 
-#: templates/overview.php:78
-msgid "Bookings trend"
+#: templates/overview.php:58
+msgid "How many website visitors reach each step. Phone bookings are not included, because they do not pass through the website."
+msgstr ""
+
+#: templates/overview.php:66
+#: templates/overview.php:75
+msgid "Trend by channel"
 msgstr ""
 
 #: templates/overview.php:79
-msgid "Bookings trend chart"
-msgstr ""
-
-#: templates/overview.php:83
-msgid "Booking funnel chart"
-msgstr ""
-
-#: templates/overview.php:86
+#: assets/js/dashboard.js:107
 msgid "Conversion rate"
 msgstr ""
 
-#: templates/overview.php:87
+#: templates/overview.php:79
+msgid "Website bookings ÷ visits"
+msgstr ""
+
+#: templates/overview.php:83
 msgid "Conversion rate chart"
 msgstr ""
 
-#: templates/overview.php:91
-msgid "Bookings and revenue by sub-channel."
-msgstr ""
-
-#: templates/overview.php:92
-msgid "Channels chart"
-msgstr ""
-
-#: templates/overview.php:95
+#: templates/overview.php:90
 msgid "What customers told us"
 msgstr ""
 
-#: templates/overview.php:96
+#: templates/overview.php:90
 msgid "Answer to \"How did you hear about us?\" on the booking form."
 msgstr ""
 
-#: templates/overview.php:97
-msgid "How patients heard about us chart"
-msgstr ""
-
-#: templates/overview.php:100
+#: templates/overview.php:94
 msgid "Appointment clicks by day and hour"
 msgstr ""
 
-#: templates/overview.php:109
-msgid "Clicks from Google search results (Search Console)"
+#: templates/overview.php:98
+msgid "The first page of each visit."
 msgstr ""
 
-#: templates/overview.php:111
+#: templates/overview.php:103
 msgid "Organic"
 msgstr ""
 
-#: templates/recovered.php:19
+#: templates/recovered.php:3
+msgid "Visitors who left without booking, then came back and booked."
+msgstr ""
+
+#: templates/recovered.php:7
 msgid "Recovered Revenue"
 msgstr ""
 
-#: templates/recovered.php:20
+#: templates/recovered.php:8
+msgid "visits"
+msgstr ""
+
+#: templates/recovered.php:9
 msgid "Avg Days to Recover"
 msgstr ""
 
-#: templates/recovered.php:27
+#: templates/recovered.php:10
+msgid "of unfinished bookings started in this period"
+msgstr ""
+
+#: templates/recovered.php:14
+msgid "Recovered over time"
+msgstr ""
+
+#: templates/recovered.php:14
+msgid "By the day they booked."
+msgstr ""
+
+#: templates/recovered.php:17
+msgid "Recovered visits"
+msgstr ""
+
+#: templates/recovered.php:20
 msgid "Original Visit"
 msgstr ""
 
-#: templates/recovered.php:28
+#: templates/recovered.php:21
 msgid "Recovery Date"
 msgstr ""
 
-#: templates/recovered.php:29
+#: templates/recovered.php:22
 msgid "Days to Recover"
 msgstr ""
 
-#: templates/recovered.php:30
+#: templates/recovered.php:23
 msgid "Source (Original)"
 msgstr ""
 
-#: templates/recovered.php:31
+#: templates/recovered.php:24
 msgid "Source (Return)"
 msgstr ""
 
-#: templates/recovered.php:34
+#: templates/recovered.php:27
 msgid "Landing (Original)"
 msgstr ""
 
-#: templates/report.php:22
+#: templates/report.php:9
+msgid "A one-page summary to print, save as PDF or email. It never contains patient details."
+msgstr ""
+
+#: templates/report.php:21
 msgid "so far"
 msgstr ""
 
-#: templates/report.php:26
+#: templates/report.php:25
 msgid "Print / Save as PDF"
 msgstr ""
 
-#: templates/report.php:39
+#: templates/report.php:38
 msgid "Email this report to me"
 msgstr ""
 
-#: templates/report.php:41
+#: templates/report.php:40
 msgid "Email to report recipients"
 msgstr ""
 
 #. translators: %s: recipient emails
-#: templates/report.php:48
+#: templates/report.php:47
 #, php-format
 msgid "Sent automatically on the 1st of each month to: %s"
 msgstr ""
 
-#: templates/report.php:49
+#: templates/report.php:48
 msgid "(no recipients set)"
 msgstr ""
 
-#: templates/report.php:51
+#: templates/report.php:50
 msgid "Automatic monthly email is off — turn it on in Settings."
 msgstr ""
 
+#: templates/settings.php:5
+msgid "Import bookings, connect Google and control how visits are tracked."
+msgstr ""
+
 #: templates/settings.php:7
-msgid "Booking Insights — Settings"
-msgstr ""
-
-#: templates/settings.php:16
-msgid "Consent mode"
-msgstr ""
-
-#: templates/settings.php:20
-msgid "Consent required (GDPR default)"
-msgstr ""
-
-#: templates/settings.php:23
-msgid "Always track (sessionStorage, no cookies)"
-msgstr ""
-
-#: templates/settings.php:26
-msgid "With \"consent\", journeys are only linked when the visitor accepts analytics cookies. Without consent, each page is counted anonymously."
-msgstr ""
-
-#: templates/settings.php:30
-msgid "Button text regex"
-msgstr ""
-
-#: templates/settings.php:33
-msgid "Regex to match appointment button text (case-insensitive). Multilingual site: include all languages."
-msgstr ""
-
-#: templates/settings.php:37
-msgid "Button CSS selector"
-msgstr ""
-
-#: templates/settings.php:40
-msgid "Additional CSS selector to match appointment buttons (optional)."
-msgstr ""
-
 #: templates/settings.php:44
-msgid "Booking window selector"
-msgstr ""
-
-#: templates/settings.php:47
-msgid "CSS selector of the site's own booking window that holds the Doctena calendar (TalpaDent: #dc-modal). Elementor popups are tracked automatically."
-msgstr ""
-
-#: templates/settings.php:51
-msgid "Booking hosts"
-msgstr ""
-
-#: templates/settings.php:54
-msgid "Comma-separated hostnames for booking widget detection (e.g. doctena.com,doctena.lu)."
-msgstr ""
-
-#: templates/settings.php:58
-msgid "Exclude logged-in admins"
-msgstr ""
-
-#: templates/settings.php:62
-msgid "Do not track visits from editors and administrators."
-msgstr ""
-
-#: templates/settings.php:71
-msgid "Default booking value (cents)"
-msgstr ""
-
-#: templates/settings.php:74
-msgid "Default value in cents when Doctena import has no price. 0 = no value."
-msgstr ""
-
-#: templates/settings.php:78
-msgid "Average booking value (cents)"
-msgstr ""
-
-#: templates/settings.php:81
-msgid "Used for \"estimated lost revenue\" calculation on Lost Leads screen. In cents (e.g. 8000 = €80)."
-msgstr ""
-
-#: templates/settings.php:86
-msgid "Google Search Console"
-msgstr ""
-
-#: templates/settings.php:89
-msgid "Service account key"
-msgstr ""
-
-#: templates/settings.php:92
-msgid "Key uploaded for:"
-msgstr ""
-
-#: templates/settings.php:93
-msgid "Upload a new JSON file to replace it. The key is stored encrypted and is never shown again."
-msgstr ""
-
-#: templates/settings.php:95
-msgid "Upload the JSON key of a Google Cloud service account that has the Search Console API enabled."
-msgstr ""
-
-#: templates/settings.php:101
-#: templates/settings.php:188
-msgid "Property"
-msgstr ""
-
-#: templates/settings.php:104
-msgid "Exactly as in Search Console: a domain property (sc-domain:talpadent.lu, or just talpadent.lu) or a URL-prefix property (https://talpadent.lu/)."
-msgstr ""
-
-#: templates/settings.php:109
-msgid "Monthly email report"
-msgstr ""
-
-#: templates/settings.php:112
-msgid "Send automatically"
-msgstr ""
-
-#: templates/settings.php:116
-msgid "Email last month's report on the 1st of each month."
-msgstr ""
-
-#: templates/settings.php:118
-msgid "The report contains totals only, never patient details. Preview it under Booking Insights → Monthly Report."
-msgstr ""
-
-#: templates/settings.php:122
-msgid "Recipients"
-msgstr ""
-
-#: templates/settings.php:125
-msgid "Separate several addresses with commas. Uses the site's normal WordPress email (WP Mail SMTP if configured)."
-msgstr ""
-
-#: templates/settings.php:130
-msgid "Data"
-msgstr ""
-
-#: templates/settings.php:133
-msgid "Data retention (months)"
-msgstr ""
-
-#: templates/settings.php:137
-msgid "Log retention (days)"
-msgstr ""
-
-#: templates/settings.php:141
-msgid "Delete data on uninstall"
-msgstr ""
-
-#: templates/settings.php:145
-msgid "Remove all tables and options when the plugin is deleted. Cannot be undone."
-msgstr ""
-
-#: templates/settings.php:159
-msgid "matched to a website visit"
-msgstr ""
-
-#: templates/settings.php:160
-msgid "booked by phone or in person"
-msgstr ""
-
-#: templates/settings.php:161
-msgid "no matching visit (counted as Staff / Phone)"
-msgstr ""
-
-#: templates/settings.php:171
-msgid "Search Console sync"
-msgstr ""
-
-#: templates/settings.php:178
-msgid "Not connected. Upload a service account key and enter the property above, save, then click \"Sync now\" to test the connection."
-msgstr ""
-
-#: templates/settings.php:180
-msgid "Google Cloud Console: create a project and enable the \"Google Search Console API\"."
-msgstr ""
-
-#: templates/settings.php:181
-msgid "IAM & Admin → Service Accounts: create one, then Keys → Add key → JSON. Upload that file above."
-msgstr ""
-
-#: templates/settings.php:182
-msgid "Search Console → Settings → Users and permissions: add the service account email with \"Restricted\" access."
-msgstr ""
-
-#: templates/settings.php:187
-msgid "Service account"
-msgstr ""
-
-#: templates/settings.php:187
-msgid "(must be added as a user in Search Console)"
-msgstr ""
-
-#: templates/settings.php:189
-msgid "Data stored"
-msgstr ""
-
-#. translators: 1: rows, 2: first day, 3: last day
-#: templates/settings.php:193
-#, php-format
-msgid "%1$s rows, %2$s to %3$s"
-msgstr ""
-
-#: templates/settings.php:199
-msgid "None yet"
-msgstr ""
-
-#: templates/settings.php:202
-msgid "Last sync"
-msgstr ""
-
-#: templates/settings.php:202
-msgid "Never"
-msgstr ""
-
-#: templates/settings.php:203
-msgid "Next automatic sync"
-msgstr ""
-
-#: templates/settings.php:203
-msgid "last 5 days, daily"
-msgstr ""
-
-#: templates/settings.php:203
-msgid "Not scheduled"
-msgstr ""
-
-#: templates/settings.php:205
-msgid "Last error"
-msgstr ""
-
-#: templates/settings.php:208
-msgid "Backfill"
-msgstr ""
-
-#. translators: 1: months done, 2: total months, 3: date reached
-#: templates/settings.php:212
-#, php-format
-msgid "Running: %1$d of %2$d months done (back to %3$s). Refresh to update."
-msgstr ""
-
-#. translators: 1: rows, 2: start date
-#: templates/settings.php:215
-#, php-format
-msgid "Finished: %1$s rows back to %2$s."
-msgstr ""
-
-#: templates/settings.php:217
-msgid "Stopped with an error: "
-msgstr ""
-
-#: templates/settings.php:229
-msgid "Sync now (last 5 days)"
-msgstr ""
-
-#: templates/settings.php:234
-msgid "Backfill last 16 months"
-msgstr ""
-
-#: templates/settings.php:236
-msgid "Remove the Search Console key? Synced data is kept."
-msgstr ""
-
-#: templates/settings.php:239
-msgid "Remove key"
-msgstr ""
-
-#: templates/settings.php:242
-msgid "Google publishes Search Console data with a 2–3 day delay, so the most recent days are always empty."
-msgstr ""
-
-#: templates/settings.php:246
 msgid "Doctena bookings import"
 msgstr ""
 
-#: templates/settings.php:253
+#: templates/settings.php:8
+#: templates/settings.php:122
+msgid "Service prices"
+msgstr ""
+
+#: templates/settings.php:9
+#: templates/settings.php:168
+msgid "Search Console sync"
+msgstr ""
+
+#: templates/settings.php:12
+#: templates/settings.php:328
+msgid "Search Console connection"
+msgstr ""
+
+#: templates/settings.php:13
+#: templates/settings.php:354
+msgid "Monthly email report"
+msgstr ""
+
+#: templates/settings.php:14
+#: templates/settings.php:378
+msgid "Data"
+msgstr ""
+
+#: templates/settings.php:20
+msgid "Settings sections"
+msgstr ""
+
+#: templates/settings.php:31
+msgid "matched to a website visit"
+msgstr ""
+
+#: templates/settings.php:32
+msgid "booked by phone or in person"
+msgstr ""
+
+#: templates/settings.php:33
+msgid "no matching visit (counted as Staff / Phone)"
+msgstr ""
+
+#: templates/settings.php:51
 msgid "Columns found in your file:"
 msgstr ""
 
 #. translators: 1: file name, 2: imported count
-#: templates/settings.php:258
+#: templates/settings.php:56
 #, php-format
 msgid "%1$s: %2$d bookings imported."
 msgstr ""
 
 #. translators: 1: duplicates, 2: cancelled, 3: invalid
-#: templates/settings.php:264
+#: templates/settings.php:62
 #, php-format
 msgid "Skipped: %1$d already imported, %2$d cancelled, %3$d unreadable."
 msgstr ""
 
-#: templates/settings.php:282
+#: templates/settings.php:80
 msgid "Columns recognised:"
 msgstr ""
 
-#: templates/settings.php:284
+#: templates/settings.php:82
 msgid "Attribution re-run:"
 msgstr ""
 
 #. translators: 1: services saved, 2: bookings updated
-#: templates/settings.php:295
+#: templates/settings.php:93
 #, php-format
 msgid "Saved %1$d service prices. Updated %2$d bookings that had no value."
 msgstr ""
 
-#: templates/settings.php:303
+#: templates/settings.php:101
 msgid "Export your appointments from Doctena Pro as CSV (or save the Excel export as CSV) and upload it here. Bookings already imported are skipped, so you can re-upload overlapping date ranges safely. Cancelled appointments are skipped."
 msgstr ""
 
-#: templates/settings.php:304
+#: templates/settings.php:102
 msgid "Recognised columns (English, French or German headers): appointment date and time, booking created date, patient name (or first + last name), email, phone, service / reason, category, practitioner, price, online/offline, \"How did you hear about us\", status, appointment ID. Only the date column is required."
 msgstr ""
 
-#: templates/settings.php:305
+#: templates/settings.php:103
 msgid "Patient name, email and phone are encrypted in the database and are only visible to administrators."
 msgstr ""
 
-#: templates/settings.php:311
-msgid "Import bookings"
-msgstr ""
-
-#: templates/settings.php:317
+#: templates/settings.php:115
 msgid "Re-run channel attribution"
 msgstr ""
 
-#: templates/settings.php:318
+#: templates/settings.php:116
 msgid "Re-matches all bookings to website visits. Bookings you set by hand are kept."
 msgstr ""
 
-#: templates/settings.php:322
-msgid "Service prices"
-msgstr ""
-
-#: templates/settings.php:323
+#: templates/settings.php:123
 msgid "Used as the booking value when the Doctena export has no price. The service name must match the export exactly."
 msgstr ""
 
-#: templates/settings.php:332
+#: templates/settings.php:132
 msgid "Price (EUR)"
 msgstr ""
 
-#: templates/settings.php:344
+#: templates/settings.php:144
 msgid "from imports, no price yet"
 msgstr ""
 
-#: templates/settings.php:350
+#: templates/settings.php:150
 msgid "New service name"
 msgstr ""
 
-#: templates/settings.php:356
+#: templates/settings.php:156
 msgid "To remove a service, clear its name. Rows without a price are not saved."
 msgstr ""
 
-#: templates/settings.php:360
+#: templates/settings.php:160
 msgid "Also fill in these prices on imported bookings that have no value yet"
 msgstr ""
 
-#: templates/settings.php:363
+#: templates/settings.php:163
 msgid "Save service prices"
 msgstr ""
 
-#. translators: %d: number of bookings
-#: assets/js/dashboard.js:149
-#, js-format
-msgid "%d bookings"
+#: templates/settings.php:175
+msgid "Not connected. Upload a service account key and enter the property under \"Search Console connection\" below, save, then click \"Sync now\" to test the connection."
 msgstr ""
 
-#. translators: %d: count
-#: assets/js/dashboard.js:164
-#, js-format
-msgid "%d visits"
+#: templates/settings.php:177
+msgid "Google Cloud Console: create a project and enable the \"Google Search Console API\"."
 msgstr ""
 
-#. translators: %d: count
-#: assets/js/dashboard.js:166
-#, js-format
-msgid "%d appointment clicks"
+#: templates/settings.php:178
+msgid "IAM & Admin → Service Accounts: create one, then Keys → Add key → JSON. Upload that file under \"Search Console connection\" below."
 msgstr ""
 
-#. translators: %d: count
-#: assets/js/dashboard.js:168
-#, js-format
-msgid "%d booking window opens"
+#: templates/settings.php:179
+msgid "Search Console → Settings → Users and permissions: add the service account email with \"Restricted\" access."
 msgstr ""
 
-#. translators: %d: count
-#: assets/js/dashboard.js:170
-#, js-format
-msgid "%d started booking"
+#: templates/settings.php:184
+msgid "Service account"
 msgstr ""
 
-#. translators: %d: count
-#: assets/js/dashboard.js:172
-#, js-format
-msgid "%d confirmed bookings"
+#: templates/settings.php:184
+msgid "(must be added as a user in Search Console)"
 msgstr ""
 
-#: assets/js/dashboard.js:219
-msgid "Revenue (€)"
+#: templates/settings.php:185
+#: templates/settings.php:343
+msgid "Property"
 msgstr ""
 
-#: assets/js/dashboard.js:231
-msgid "Total"
+#: templates/settings.php:186
+msgid "Data stored"
 msgstr ""
 
-#. translators: 1: share continuing from previous step, 2: share dropping off
-#: assets/js/dashboard.js:287
-#, js-format
-msgid "%1$s%% continue, %2$s%% drop off"
+#. translators: 1: rows, 2: first day, 3: last day
+#: templates/settings.php:190
+#, php-format
+msgid "%1$s rows, %2$s to %3$s"
 msgstr ""
 
-#: assets/js/dashboard.js:310
-#: assets/js/dashboard.js:318
-msgid "Conversion %"
+#: templates/settings.php:196
+msgid "None yet"
 msgstr ""
 
-#: assets/js/dashboard.js:372
-msgid "No \"heard about us\" data yet (requires Doctena import)."
+#: templates/settings.php:199
+msgid "Last sync"
 msgstr ""
 
-#: assets/js/dashboard.js:412
-msgid "Sun"
+#: templates/settings.php:199
+msgid "Never"
 msgstr ""
 
-#: assets/js/dashboard.js:412
-msgid "Mon"
+#: templates/settings.php:200
+msgid "Next automatic sync"
 msgstr ""
 
-#: assets/js/dashboard.js:412
-msgid "Tue"
+#: templates/settings.php:200
+msgid "last 5 days, daily"
 msgstr ""
 
-#: assets/js/dashboard.js:412
-msgid "Wed"
+#: templates/settings.php:200
+msgid "Not scheduled"
 msgstr ""
 
-#: assets/js/dashboard.js:412
-msgid "Thu"
+#: templates/settings.php:202
+msgid "Last error"
 msgstr ""
 
-#: assets/js/dashboard.js:412
-msgid "Fri"
+#: templates/settings.php:205
+msgid "Backfill"
 msgstr ""
 
-#: assets/js/dashboard.js:412
-msgid "Sat"
+#. translators: 1: months done, 2: total months, 3: date reached
+#: templates/settings.php:209
+#, php-format
+msgid "Running: %1$d of %2$d months done (back to %3$s). Refresh to update."
 msgstr ""
 
-#: assets/js/dashboard.js:437
-#, js-format
-msgid "%d clicks"
+#. translators: 1: rows, 2: start date
+#: templates/settings.php:212
+#, php-format
+msgid "Finished: %1$s rows back to %2$s."
 msgstr ""
 
-#: assets/js/dashboard.js:452
-#: assets/js/screens.js:459
-msgid "No data yet."
+#: templates/settings.php:214
+msgid "Stopped with an error: "
 msgstr ""
 
-#: assets/js/screens.js:65
+#: templates/settings.php:226
+msgid "Sync now (last 5 days)"
+msgstr ""
+
+#: templates/settings.php:231
+msgid "Backfill last 16 months"
+msgstr ""
+
+#: templates/settings.php:233
+msgid "Remove the Search Console key? Synced data is kept."
+msgstr ""
+
+#: templates/settings.php:236
+msgid "Remove key"
+msgstr ""
+
+#: templates/settings.php:239
+msgid "Google publishes Search Console data with a 2–3 day delay, so the most recent days are always empty."
+msgstr ""
+
+#: templates/settings.php:252
+msgid "Consent mode"
+msgstr ""
+
+#: templates/settings.php:256
+msgid "Consent required (GDPR default)"
+msgstr ""
+
+#: templates/settings.php:259
+msgid "Always track (sessionStorage, no cookies)"
+msgstr ""
+
+#: templates/settings.php:262
+msgid "With \"consent\", journeys are only linked when the visitor accepts analytics cookies. Without consent, each page is counted anonymously."
+msgstr ""
+
+#: templates/settings.php:266
+msgid "Button text regex"
+msgstr ""
+
+#: templates/settings.php:269
+msgid "Regex to match appointment button text (case-insensitive). Multilingual site: include all languages."
+msgstr ""
+
+#: templates/settings.php:273
+msgid "Button CSS selector"
+msgstr ""
+
+#: templates/settings.php:276
+msgid "Additional CSS selector to match appointment buttons (optional)."
+msgstr ""
+
+#: templates/settings.php:280
+msgid "Booking window selector"
+msgstr ""
+
+#: templates/settings.php:283
+msgid "CSS selector of the site's own booking window that holds the Doctena calendar (TalpaDent: #dc-modal). Elementor popups are tracked automatically."
+msgstr ""
+
+#: templates/settings.php:287
+msgid "Booking hosts"
+msgstr ""
+
+#: templates/settings.php:290
+msgid "Comma-separated hostnames for booking widget detection (e.g. doctena.com,doctena.lu)."
+msgstr ""
+
+#: templates/settings.php:294
+msgid "Exclude logged-in admins"
+msgstr ""
+
+#: templates/settings.php:298
+msgid "Do not track visits from editors and administrators."
+msgstr ""
+
+#: templates/settings.php:310
+msgid "Default booking value (cents)"
+msgstr ""
+
+#: templates/settings.php:313
+msgid "Default value in cents when Doctena import has no price. 0 = no value."
+msgstr ""
+
+#: templates/settings.php:317
+msgid "Average booking value (cents)"
+msgstr ""
+
+#: templates/settings.php:320
+msgid "Used for \"estimated lost revenue\" calculation on Lost Leads screen. In cents (e.g. 8000 = €80)."
+msgstr ""
+
+#: templates/settings.php:331
+msgid "Service account key"
+msgstr ""
+
+#: templates/settings.php:334
+msgid "Key uploaded for:"
+msgstr ""
+
+#: templates/settings.php:335
+msgid "Upload a new JSON file to replace it. The key is stored encrypted and is never shown again."
+msgstr ""
+
+#: templates/settings.php:337
+msgid "Upload the JSON key of a Google Cloud service account that has the Search Console API enabled."
+msgstr ""
+
+#: templates/settings.php:346
+msgid "Exactly as in Search Console: a domain property (sc-domain:talpadent.lu, or just talpadent.lu) or a URL-prefix property (https://talpadent.lu/)."
+msgstr ""
+
+#: templates/settings.php:357
+msgid "Send automatically"
+msgstr ""
+
+#: templates/settings.php:361
+msgid "Email last month's report on the 1st of each month."
+msgstr ""
+
+#: templates/settings.php:363
+msgid "The report contains totals only, never patient details. Preview it under Booking Insights → Monthly Report."
+msgstr ""
+
+#: templates/settings.php:367
+msgid "Recipients"
+msgstr ""
+
+#: templates/settings.php:370
+msgid "Separate several addresses with commas. Uses the site's normal WordPress email (WP Mail SMTP if configured)."
+msgstr ""
+
+#: templates/settings.php:381
+msgid "Data retention (months)"
+msgstr ""
+
+#: templates/settings.php:385
+msgid "Log retention (days)"
+msgstr ""
+
+#: templates/settings.php:389
+msgid "Delete data on uninstall"
+msgstr ""
+
+#: templates/settings.php:393
+msgid "Remove all tables and options when the plugin is deleted. Cannot be undone."
+msgstr ""
+
+#: templates/settings.php:400
+msgid "Save settings"
+msgstr ""
+
+#: assets/js/core.js:44
 msgid "visitor"
 msgstr ""
 
-#: assets/js/screens.js:66
+#: assets/js/core.js:45
 msgid "started booking"
 msgstr ""
 
-#: assets/js/screens.js:67
+#: assets/js/core.js:46
 msgid "abandoned"
 msgstr ""
 
-#: assets/js/screens.js:68
+#: assets/js/core.js:47
 msgid "recovered"
 msgstr ""
 
-#: assets/js/screens.js:69
+#: assets/js/core.js:48
 msgid "lost"
 msgstr ""
 
-#: assets/js/screens.js:70
+#: assets/js/core.js:49
 msgid "booked"
 msgstr ""
 
+#. translators: %s: week number
+#: assets/js/core.js:92
+#, js-format
+msgid "Week %s"
+msgstr ""
+
+#: assets/js/core.js:116
+msgid "Your session has expired. Reload the page to continue."
+msgstr ""
+
+#: assets/js/core.js:117
+msgid "Some figures could not be loaded, so this page may be incomplete."
+msgstr ""
+
+#: assets/js/core.js:121
+msgid "Reload page"
+msgstr ""
+
+#: assets/js/core.js:121
+msgid "Try again"
+msgstr ""
+
+#: assets/js/core.js:258
+#: assets/js/core.js:260
+msgid "no change"
+msgstr ""
+
 #. translators: 1: current page, 2: number of pages, 3: number of rows
-#: assets/js/screens.js:120
+#: assets/js/core.js:280
 #, js-format
 msgid "Page %1$d of %2$d (%3$d total)"
 msgstr ""
 
-#: assets/js/screens.js:125
-#: assets/js/screens.js:678
+#: assets/js/core.js:283
 msgid "Previous"
 msgstr ""
 
-#: assets/js/screens.js:132
-#: assets/js/screens.js:685
+#: assets/js/core.js:283
 msgid "Next"
 msgstr ""
 
-#: assets/js/screens.js:164
-msgid "No abandoned bookings found."
+#: assets/js/core.js:354
+msgid "Total"
+msgstr ""
+
+#: assets/js/core.js:367
+msgid "Period"
+msgstr ""
+
+#: assets/js/core.js:397
+msgid "Nothing recorded in this period."
+msgstr ""
+
+#: assets/js/core.js:464
+msgid "Show or hide"
+msgstr ""
+
+#: assets/js/core.js:495
+msgid "Show chart"
+msgstr ""
+
+#. translators: 1: first day, 2: last day
+#: assets/js/dashboard.js:60
+#, js-format
+msgid "compared with %1$s – %2$s"
+msgstr ""
+
+#. translators: %s: number of bookings
+#: assets/js/dashboard.js:67
+#, js-format
+msgid "%s bookings"
+msgstr ""
+
+#. translators: %s: percentage
+#: assets/js/dashboard.js:69
+#, js-format
+msgid "%s of revenue"
+msgstr ""
+
+#: assets/js/dashboard.js:83
+msgid "Previous period"
+msgstr ""
+
+#: assets/js/dashboard.js:86
+msgid "This period"
+msgstr ""
+
+#: assets/js/dashboard.js:89
+msgid "No revenue in this period yet."
+msgstr ""
+
+#: assets/js/dashboard.js:108
+msgid "No website bookings in this period."
+msgstr ""
+
+#. translators: %s: count
+#: assets/js/dashboard.js:123
+#, js-format
+msgid "%s times in total"
+msgstr ""
+
+#. translators: %s: percentage of people lost since the previous step
+#: assets/js/dashboard.js:144
+#, js-format
+msgid "%s dropped off"
+msgstr ""
+
+#: assets/js/dashboard.js:144
+msgid "biggest drop"
+msgstr ""
+
+#: assets/js/dashboard.js:146
+msgid "start"
+msgstr ""
+
+#. translators: %s: percentage
+#: assets/js/dashboard.js:152
+#, js-format
+msgid "%s of visits"
+msgstr ""
+
+#: assets/js/dashboard.js:169
+msgid "No visits or bookings in this period."
+msgstr ""
+
+#: assets/js/dashboard.js:178
+msgid "No \"heard about us\" data yet (requires Doctena import)."
+msgstr ""
+
+#: assets/js/dashboard.js:185
+msgid "Sun"
+msgstr ""
+
+#: assets/js/dashboard.js:185
+msgid "Mon"
+msgstr ""
+
+#: assets/js/dashboard.js:185
+msgid "Tue"
+msgstr ""
+
+#: assets/js/dashboard.js:185
+msgid "Wed"
+msgstr ""
+
+#: assets/js/dashboard.js:185
+msgid "Thu"
+msgstr ""
+
+#: assets/js/dashboard.js:185
+msgid "Fri"
+msgstr ""
+
+#: assets/js/dashboard.js:185
+msgid "Sat"
+msgstr ""
+
+#. translators: %s: number of clicks
+#: assets/js/dashboard.js:201
+#, js-format
+msgid "%s clicks"
+msgstr ""
+
+#: assets/js/dashboard.js:209
+#, js-format
+msgid "Busiest: %1$s %2$s:00–%3$s:00 with %4$s clicks"
+msgstr ""
+
+#: assets/js/dashboard.js:210
+msgid "No appointment clicks in this period."
+msgstr ""
+
+#: assets/js/dashboard.js:221
+#: assets/js/screens.js:150
+msgid "No data yet."
+msgstr ""
+
+#: assets/js/screens.js:59
+msgid "No unfinished bookings match these filters."
+msgstr ""
+
+#: assets/js/screens.js:96
+msgid "No recovered bookings found."
 msgstr ""
 
 #. translators: %s: number of days
-#: assets/js/screens.js:208
+#: assets/js/screens.js:102
 #, js-format
 msgid "%s days"
 msgstr ""
 
-#: assets/js/screens.js:216
-msgid "No recovered bookings found."
-msgstr ""
-
-#: assets/js/screens.js:267
+#: assets/js/screens.js:113
 msgid "No lost leads found."
 msgstr ""
 
-#: assets/js/screens.js:317
-msgid "Visits from search"
+#: assets/js/screens.js:133
+msgid "No direct sessions found."
+msgstr ""
+
+#: assets/js/screens.js:159
+msgid "No organic search sessions found."
 msgstr ""
 
 #. translators: 1: Google clicks, 2: impressions, 3: click-through rate
-#: assets/js/screens.js:346
+#: assets/js/screens.js:168
 #, js-format
 msgid "%1$s Google clicks · %2$s impressions · CTR %3$s%%"
 msgstr ""
 
 #. translators: %s: average position in Google
-#: assets/js/screens.js:349
+#: assets/js/screens.js:171
 #, js-format
 msgid "pos. %s"
 msgstr ""
 
-#: assets/js/screens.js:364
+#: assets/js/screens.js:179
+msgid "Visits from search"
+msgstr ""
+
+#: assets/js/screens.js:186
+#: assets/js/screens.js:193
 msgid "No Search Console data for these dates."
 msgstr ""
 
-#: assets/js/screens.js:385
+#: assets/js/screens.js:199
 msgid "No landing page data yet."
 msgstr ""
 
-#: assets/js/screens.js:408
-msgid "No organic search sessions found."
-msgstr ""
-
-#: assets/js/screens.js:481
-msgid "No direct sessions found."
-msgstr ""
-
-#: assets/js/screens.js:518
+#: assets/js/screens.js:207
 msgid "matched visit"
 msgstr ""
 
-#: assets/js/screens.js:519
+#: assets/js/screens.js:208
 msgid "phone / in person"
 msgstr ""
 
-#: assets/js/screens.js:520
+#: assets/js/screens.js:209
 msgid "no visit found"
 msgstr ""
 
-#: assets/js/screens.js:521
+#: assets/js/screens.js:210
 msgid "set by hand"
 msgstr ""
 
-#: assets/js/screens.js:528
+#: assets/js/screens.js:219
 msgid "Change channel"
 msgstr ""
 
-#: assets/js/screens.js:553
-msgid "Could not save the channel. Please try again."
-msgstr ""
-
-#: assets/js/screens.js:590
-msgid "No bookings found for these dates."
-msgstr ""
-
-#: assets/js/screens.js:591
-msgid "Import bookings from Doctena in Settings."
-msgstr ""
-
 #. translators: %s: appointment date and time
-#: assets/js/screens.js:599
+#: assets/js/screens.js:228
 #, js-format
 msgid "appointment %s"
 msgstr ""
 
-#: assets/js/screens.js:657
+#: assets/js/screens.js:232
+msgid "No bookings found for these filters."
+msgstr ""
+
+#: assets/js/screens.js:232
+msgid "Import bookings from Doctena in Settings."
+msgstr ""
+
+#: assets/js/screens.js:258
+msgid "Could not save the channel. Please try again."
+msgstr ""
+
+#: assets/js/screens.js:274
+msgid "Page view"
+msgstr ""
+
+#: assets/js/screens.js:274
+msgid "Appointment click"
+msgstr ""
+
+#: assets/js/screens.js:274
+msgid "Booking window opened"
+msgstr ""
+
+#: assets/js/screens.js:275
+msgid "Booking window closed"
+msgstr ""
+
+#: assets/js/screens.js:284
 msgid "No logs found."
 msgstr ""
 
-#. translators: 1: current page, 2: number of pages
-#: assets/js/screens.js:674
-#, js-format
-msgid "Page %1$d of %2$d"
-msgstr ""
-
-#: assets/js/screens.js:719
+#: assets/js/screens.js:305
 msgid "No events recorded yet."
 msgstr ""

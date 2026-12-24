@@ -1,512 +1,239 @@
+// Overview screen.
 (function () {
   'use strict';
 
-  if (!window.btbiAdmin || !window.Chart) return;
+  var B = window.BTBI;
+  if (!B) return;
+  var __ = B.__, sprintf = B.sprintf, $ = B.$, esc = B.esc;
 
-  var API = btbiAdmin.restUrl;
-  var NONCE = btbiAdmin.nonce;
-  var I18N = window.wp && window.wp.i18n;
-  var __ = I18N ? I18N.__ : function (s) { return s; };
-  var sprintf = I18N ? I18N.sprintf : function (f) {
-    var a = [].slice.call(arguments, 1), i = 0;
-    return f.replace(/%%/g, '\u0000').replace(/%(\d+)\$[sd]|%[sd]/g, function (m, pos) { return pos ? a[pos - 1] : a[i++]; }).replace(/\u0000/g, '%');
-  };
-
-  // Channel group colours
-  var COLORS = {
-    seo_maps: '#2563eb',
-    direct: '#475569',
-    staff_phone: '#ea580c',
-    other: '#9333ea'
-  };
-  var GROUP_LABELS = {
-    seo_maps: __('SEO & Maps', 'btbi'),
-    direct: __('Direct', 'btbi'),
-    staff_phone: __('Staff / Phone', 'btbi'),
-    other: __('Other', 'btbi')
-  };
+  var groupEl = $('btbi-group');
+  var compareEl = $('btbi-compare');
+  var TILE = { seo_maps: 'seo', direct: 'direct', staff_phone: 'staff', other: 'other' };
   var FUNNEL_LABELS = {
     'Visits': __('Visits', 'btbi'),
     'Clicked appointment': __('Clicked appointment', 'btbi'),
-    'Popup opened': __('Popup opened', 'btbi'),
+    'Popup opened': __('Opened booking window', 'btbi'),
     'Started booking': __('Started booking', 'btbi'),
     'Confirmed booking': __('Confirmed booking', 'btbi')
   };
-  var GROUPS = ['seo_maps', 'direct', 'staff_phone', 'other'];
+  var FUNNEL_COLORS = ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96'];
+  var trendData = null;
+  var metric = 'revenue';
+  var lastSpan = 0;
 
-  // Chart instances (destroy before re-create)
-  var charts = {};
+  function euros(v) { return B.eur(v); }
 
-  // --- Date controls ---
-  var presetEl = document.getElementById('btbi-preset');
-  var fromEl   = document.getElementById('btbi-from');
-  var toEl     = document.getElementById('btbi-to');
-  var groupEl  = document.getElementById('btbi-group');
-  var compareEl = document.getElementById('btbi-compare');
-  var applyBtn = document.getElementById('btbi-apply');
-  var csvBtn   = document.getElementById('btbi-export-csv');
-
-  function today() { return new Date().toISOString().slice(0, 10); }
-
-  function daysAgo(n) {
-    var d = new Date();
-    d.setDate(d.getDate() - n);
-    return d.toISOString().slice(0, 10);
-  }
-
-  function firstOfMonth() {
-    var d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
-  }
-
-  function lastMonth() {
-    var d = new Date();
-    var first = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-    var last = new Date(d.getFullYear(), d.getMonth(), 0);
-    return [first.toISOString().slice(0, 10), last.toISOString().slice(0, 10)];
-  }
-
-  function firstOfYear() {
-    return new Date().getFullYear() + '-01-01';
-  }
-
-  function applyPreset() {
-    var v = presetEl.value;
-    if (v === 'custom') return;
-    if (v === 'this_month') { fromEl.value = firstOfMonth(); toEl.value = today(); }
-    else if (v === 'last_month') { var lm = lastMonth(); fromEl.value = lm[0]; toEl.value = lm[1]; }
-    else if (v === 'this_year') { fromEl.value = firstOfYear(); toEl.value = today(); }
-    else { fromEl.value = daysAgo(parseInt(v)); toEl.value = today(); }
-  }
-
-  presetEl.addEventListener('change', function () {
-    applyPreset();
-    loadAll();
-  });
-  applyBtn.addEventListener('click', loadAll);
-
-  csvBtn.addEventListener('click', function () {
-    var url = API + 'export/csv?from=' + fromEl.value + '&to=' + toEl.value + '&_wpnonce=' + NONCE;
-    window.location.href = url;
-  });
-
-  // Initial dates
-  applyPreset();
-
-  // --- Fetch helper ---
-  function fetchJson(endpoint, params) {
-    var url = new URL(API + endpoint, location.origin);
-    url.searchParams.set('from', fromEl.value);
-    url.searchParams.set('to', toEl.value);
-    if (params) {
-      Object.keys(params).forEach(function (k) {
-        url.searchParams.set(k, params[k]);
-      });
+  function load() {
+    var r = B.range();
+    // Pick a readable grouping when the length of the range changes; the menu still overrides it.
+    var days = B.rangeDays();
+    if (days !== lastSpan) {
+      groupEl.value = days > 200 ? 'month' : (days > 62 ? 'week' : 'day');
+      lastSpan = days;
     }
-    return fetch(url.toString(), {
-      headers: { 'X-WP-Nonce': NONCE }
-    }).then(function (r) { return r.json(); });
-  }
-
-  function eur(cents) {
-    return '\u20AC' + (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-  }
-
-  function pct(a, b) { return b > 0 ? Math.round((a - b) / b * 100) : 0; }
-
-  // --- Load all data ---
-  function loadAll() {
+    var dates = { from: r.from, to: r.to };
+    var compare = compareEl.checked ? '1' : '';
     var group = groupEl.value;
-    var compare = compareEl.checked ? '1' : '0';
 
-    fetchJson('stats/overview', { compare: compare }).then(renderKPIs);
-    fetchJson('stats/trend', { group: group }).then(renderTrends);
-    fetchJson('stats/funnel').then(renderFunnel);
-    fetchJson('stats/conversion', { group: group }).then(renderConversion);
-    fetchJson('stats/channels').then(renderChannels);
-    fetchJson('stats/heard').then(renderHeard);
-    fetchJson('stats/heatmap').then(renderHeatmap);
-    fetchJson('stats/landing-pages').then(renderLanding);
+    B.get('stats/overview', { from: r.from, to: r.to, compare: compare }, renderKpis);
+    B.get('stats/trend', { from: r.from, to: r.to, group: group, compare: compare }, function (d) { trendData = d; renderHero(); renderTrend(); });
+    B.get('stats/conversion', { from: r.from, to: r.to, group: group }, renderConversion);
+    B.get('stats/funnel', dates, renderFunnel);
+    B.get('stats/channels', dates, renderChannels);
+    B.get('stats/heard', dates, renderHeard);
+    B.get('stats/heatmap', dates, renderHeatmap);
+    B.get('stats/landing-pages', dates, renderLanding);
   }
 
-  // --- KPI tiles ---
-  function renderKPIs(data) {
-    var cur = data.current;
-    var prev = data.previous;
+  // --- Headline and channel tiles ---
+  function renderKpis(data) {
+    var cur = data.current, prev = data.previous, t = cur.totals;
 
-    var map = {
-      seo_maps: 'seo',
-      direct: 'direct',
-      staff_phone: 'staff',
-      other: 'other'
-    };
+    B.setText('hero-revenue', B.eur(t.revenue));
+    B.setText('hero-bookings', B.num(t.bookings));
+    B.setText('hero-average', t.bookings ? B.eur(t.revenue / t.bookings) : '—');
+    B.setText('hero-visits', B.num(t.visits));
+    B.delta($('hero-revenue-delta'), t.revenue, prev ? prev.totals.revenue : null);
+    B.delta($('hero-bookings-delta'), t.bookings, prev ? prev.totals.bookings : null);
+    B.delta($('hero-visits-delta'), t.visits, prev ? prev.totals.visits : null);
+    /* translators: 1: first day, 2: last day */
+    $('hero-versus').textContent = prev ? sprintf(__('compared with %1$s – %2$s', 'btbi'), B.when(data.prev_period.from), B.when(data.prev_period.to)) : '';
 
-    GROUPS.forEach(function (g) {
-      var k = map[g];
-      var d = cur[g] || { revenue: 0, bookings: 0, visits: 0 };
-      document.getElementById('kpi-' + k + '-rev').textContent = eur(d.revenue);
-      /* translators: %d: number of bookings */
-      document.getElementById('kpi-' + k + '-cnt').textContent = sprintf(__('%d bookings', 'btbi'), d.bookings);
-
-      var changeEl = document.getElementById('kpi-' + k + '-change');
-      if (prev && prev[g]) {
-        var ch = pct(d.bookings, prev[g].bookings);
-        changeEl.textContent = (ch >= 0 ? '+' : '') + ch + '%';
-        changeEl.className = 'btbi-kpi__change ' + (ch >= 0 ? 'btbi-up' : 'btbi-down');
-      } else {
-        changeEl.textContent = '';
-      }
+    B.GROUPS.forEach(function (g) {
+      var k = TILE[g], d = cur[g];
+      var share = t.revenue ? d.revenue / t.revenue * 100 : 0;
+      B.setText('kpi-' + k + '-rev', B.eur(d.revenue));
+      /* translators: %s: number of bookings */
+      $('kpi-' + k + '-cnt').textContent = sprintf(__('%s bookings', 'btbi'), B.num(d.bookings));
+      /* translators: %s: percentage */
+      $('kpi-' + k + '-share').textContent = sprintf(__('%s of revenue', 'btbi'), B.pct(share));
+      $('kpi-' + k + '-bar').style.width = share + '%';
+      B.delta($('kpi-' + k + '-change'), d.revenue, prev ? prev[g].revenue : null);
     });
 
-    // Summary row
-    var t = cur.totals || {};
-    /* translators: %d: count */
-    setText('summary-visits', sprintf(__('%d visits', 'btbi'), t.visits || 0));
-    /* translators: %d: count */
-    setText('summary-clicks', sprintf(__('%d appointment clicks', 'btbi'), t.appt_clicks || 0));
-    /* translators: %d: count */
-    setText('summary-popups', sprintf(__('%d booking window opens', 'btbi'), t.popup_opens || 0));
-    /* translators: %d: count */
-    setText('summary-interactions', sprintf(__('%d started booking', 'btbi'), t.widget_interactions || 0));
-    /* translators: %d: count */
-    setText('summary-bookings', sprintf(__('%d confirmed bookings', 'btbi'), t.bookings || 0));
+    funnelTotals = t;
+    paintFunnelTotals();
   }
 
-  function setText(id, text) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = text;
+  function renderHero() {
+    var p = trendData.periods;
+    var byGroup = B.pivot(p, trendData.bookings, B.GROUPS, 'channel_group', 'revenue');
+    var series = [];
+    if (trendData.previous) {
+      series.push({ label: __('Previous period', 'btbi'), color: '#8494b3', data: p.map(function (x, i) { var v = trendData.previous.revenue[i]; return v === undefined ? null : v; }) });
+    }
+    series.push({
+      label: __('This period', 'btbi'), color: '#6fb1ff', fill: 'rgba(111,177,255,.14)',
+      data: p.map(function (x, i) { return B.GROUPS.reduce(function (s, g) { return s + byGroup[g][i]; }, 0); })
+    });
+    B.chart('chart-hero', { type: 'line', dark: true, periods: p, series: series, format: euros, empty: __('No revenue in this period yet.', 'btbi') });
   }
 
-  // --- Revenue trend (stacked bar) ---
-  function renderTrends(data) {
-    // Build period → group → value maps
-    var periods = new Set();
-    var visitMap = {};
-    var bookMap = {};
-    var revMap = {};
-
-    (data.sessions || []).forEach(function (r) {
-      periods.add(r.period);
-      if (!visitMap[r.period]) visitMap[r.period] = {};
-      visitMap[r.period][r.channel_group] = parseInt(r.visits);
-    });
-
-    (data.bookings || []).forEach(function (r) {
-      periods.add(r.period);
-      if (!bookMap[r.period]) bookMap[r.period] = {};
-      if (!revMap[r.period]) revMap[r.period] = {};
-      bookMap[r.period][r.channel_group] = parseInt(r.bookings);
-      revMap[r.period][r.channel_group] = parseInt(r.revenue) / 100;
-    });
-
-    var labels = Array.from(periods).sort();
-
-    // Revenue chart
-    destroyChart('chart-revenue');
-    charts['chart-revenue'] = new Chart(document.getElementById('chart-revenue'), {
-      type: 'bar',
-      data: {
-        labels: labels,
-        datasets: GROUPS.map(function (g) {
-          return {
-            label: GROUP_LABELS[g],
-            data: labels.map(function (p) { return (revMap[p] && revMap[p][g]) || 0; }),
-            backgroundColor: COLORS[g],
-            stack: 'rev'
-          };
-        })
-      },
-      options: barOpts(__('Revenue (€)', 'btbi'))
-    });
-
-    // Bookings chart
-    destroyChart('chart-bookings');
-    var totalData = labels.map(function (p) {
-      var sum = 0;
-      GROUPS.forEach(function (g) { sum += (bookMap[p] && bookMap[p][g]) || 0; });
-      return sum;
-    });
-
-    var datasets = [{
-      label: __('Total', 'btbi'),
-      data: totalData,
-      borderColor: '#111',
-      backgroundColor: 'transparent',
-      borderWidth: 2,
-      tension: 0.3
-    }];
-
-    GROUPS.forEach(function (g) {
-      datasets.push({
-        label: GROUP_LABELS[g],
-        data: labels.map(function (p) { return (bookMap[p] && bookMap[p][g]) || 0; }),
-        borderColor: COLORS[g],
-        backgroundColor: 'transparent',
-        borderWidth: 1.5,
-        borderDash: [4, 4],
-        tension: 0.3
-      });
-    });
-
-    charts['chart-bookings'] = new Chart(document.getElementById('chart-bookings'), {
-      type: 'line',
-      data: { labels: labels, datasets: datasets },
-      options: lineOpts(__('Bookings', 'btbi'))
+  // --- Trend by channel, one measure at a time ---
+  function renderTrend() {
+    if (!trendData) return;
+    var visits = metric === 'visits';
+    var by = B.pivot(trendData.periods, visits ? trendData.sessions : trendData.bookings, B.GROUPS, 'channel_group', metric);
+    B.chart('chart-trend', {
+      type: 'bar', stacked: true, whole: metric !== 'revenue', periods: trendData.periods,
+      series: B.GROUPS.map(function (g) { return { label: B.GROUP_LABELS[g], color: B.COLORS[g], data: by[g] }; }),
+      format: metric === 'revenue' ? euros : B.num
     });
   }
 
-  // --- Funnel (horizontal bar) ---
+  function renderConversion(rows) {
+    B.chart('chart-conversion', {
+      type: 'line', periods: rows.map(function (r) { return r.period; }),
+      series: [{ label: __('Conversion rate', 'btbi'), color: '#257de0', fill: 'rgba(37,125,224,.1)', data: rows.map(function (r) { return r.rate; }) }],
+      format: B.pct, empty: __('No website bookings in this period.', 'btbi')
+    });
+    var v = 0, b = 0;
+    rows.forEach(function (r) { v += r.visits; b += r.bookings; });
+    B.setText('conversion-total', v ? B.pct(b / v * 100) : '—');
+  }
+
+  // --- Funnel ---
+  var funnelTotals = {};
+
+  function paintFunnelTotals() {
+    [].forEach.call(document.querySelectorAll('[data-total]'), function (el) {
+      var total = funnelTotals[el.dataset.total] || 0;
+      // Only worth saying when some visitors did it more than once.
+      /* translators: %s: count */
+      el.textContent = total > +el.dataset.visitors ? sprintf(__('%s times in total', 'btbi'), B.num(total)) : '';
+    });
+  }
+
   function renderFunnel(steps) {
-    destroyChart('chart-funnel');
-    var labels = steps.map(function (s) { return FUNNEL_LABELS[s.label] || s.label; });
-    var values = steps.map(function (s) { return s.value; });
-    var colors = ['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#16a34a'];
+    var top = steps[0].value;
+    var el = $('btbi-funnel');
+    var worst = -1;
+    steps.forEach(function (s, i) {
+      if (i && steps[i - 1].value > 0 && (worst < 0 || s.dropoff > steps[worst].dropoff)) worst = i;
+    });
+    if (worst > 0 && !steps[worst].dropoff) worst = -1;
+    var keys = ['', 'appt_clicks', 'popup_opens', 'widget_interactions', ''];
+    function height(v) { return top && v ? Math.max(3, Math.min(100, v / top * 100)) : 0; }
 
-    charts['chart-funnel'] = new Chart(document.getElementById('chart-funnel'), {
-      type: 'bar',
-      data: {
-        labels: labels,
-        datasets: [{
-          data: values,
-          backgroundColor: colors,
-          borderRadius: 4
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              afterLabel: function (ctx) {
-                var s = steps[ctx.dataIndex];
-                if (s.dropoff !== undefined && s.dropoff > 0) {
-                  /* translators: 1: share continuing from previous step, 2: share dropping off */
-                  return sprintf(__('%1$s%% continue, %2$s%% drop off', 'btbi'), s.rate, s.dropoff);
-                }
-                return '';
-              }
-            }
-          }
-        },
-        scales: { x: { beginAtZero: true } }
+    el.innerHTML = steps.map(function (s, i) {
+      var h = height(s.value), next = i < steps.length - 1 ? height(steps[i + 1].value) : h;
+      var shape = 'polygon(0 ' + (100 - h) + '%,100% ' + (100 - next) + '%,100% 100%,0 100%)';
+      var drop = '';
+      if (i) {
+        /* translators: %s: percentage of people lost since the previous step */
+        drop = '<span class="btbi-funnel__drop' + (i === worst ? ' is-worst' : '') + '">' + esc(steps[i - 1].value ? sprintf(__('%s dropped off', 'btbi'), B.pct(s.dropoff)) : '—') + (i === worst ? ' · ' + esc(__('biggest drop', 'btbi')) : '') + '</span>';
+      } else {
+        drop = '<span class="btbi-funnel__drop">' + esc(__('start', 'btbi')) + '</span>';
       }
-    });
+      return '<li><span class="btbi-funnel__label">' + esc(FUNNEL_LABELS[s.label] || s.label) + '</span>' +
+        '<b class="btbi-funnel__value">' + B.num(s.value) + '</b>' + drop +
+        '<span class="btbi-funnel__area" aria-hidden="true"><i style="background:' + FUNNEL_COLORS[i] + ';clip-path:' + shape + '"></i></span>' +
+        /* translators: %s: percentage */
+        '<span class="btbi-funnel__foot">' + esc(top ? sprintf(__('%s of visits', 'btbi'), B.pct(s.value / top * 100)) : '—') +
+        (keys[i] ? '<small data-total="' + keys[i] + '" data-visitors="' + s.value + '"></small>' : '') + '</span></li>';
+    }).join('');
+    paintFunnelTotals();
   }
 
-  // --- Conversion rate (line) ---
-  function renderConversion(data) {
-    destroyChart('chart-conversion');
-    var labels = data.map(function (d) { return d.period; });
-    var rates = data.map(function (d) { return d.rate; });
-
-    charts['chart-conversion'] = new Chart(document.getElementById('chart-conversion'), {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [{
-          label: __('Conversion %', 'btbi'),
-          data: rates,
-          borderColor: '#16a34a',
-          backgroundColor: 'rgba(22, 163, 74, 0.1)',
-          fill: true,
-          tension: 0.3
-        }]
-      },
-      options: lineOpts(__('Conversion %', 'btbi'))
-    });
+  // --- Ranked lists ---
+  function meter(value, max, color) {
+    return '<span class="btbi-meter"><i style="width:' + (max ? value / max * 100 : 0) + '%;background:' + color + '"></i></span>';
   }
 
-  // --- Channels detail (horizontal bar) ---
-  function renderChannels(data) {
-    destroyChart('chart-channels');
-    var labels = data.map(function (d) { return d.label; });
-    var bookings = data.map(function (d) { return d.bookings; });
-    var channelColors = data.map(function (d) {
-      if (d.channel_sub.indexOf('seo') !== -1 || d.channel_sub === 'maps') return COLORS.seo_maps;
-      if (d.channel_sub.indexOf('direct') !== -1) return COLORS.direct;
-      if (d.channel_sub === 'staff_phone') return COLORS.staff_phone;
-      if (d.channel_sub.indexOf('social') !== -1) return '#9333ea';
-      return '#6b7280';
-    });
-
-    charts['chart-channels'] = new Chart(document.getElementById('chart-channels'), {
-      type: 'bar',
-      data: {
-        labels: labels,
-        datasets: [{
-          data: bookings,
-          backgroundColor: channelColors,
-          borderRadius: 4
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              afterLabel: function (ctx) {
-                var d = data[ctx.dataIndex];
-                return eur(d.revenue);
-              }
-            }
-          }
-        },
-        scales: { x: { beginAtZero: true } }
-      }
-    });
+  function renderChannels(rows) {
+    var max = Math.max.apply(null, rows.map(function (r) { return r.bookings; }).concat(0));
+    B.fillTable($('table-channels'), rows, function (r) {
+      return '<td>' + B.badge(r.channel_sub) + '</td>' +
+        '<td class="btbi-cell-meter">' + meter(r.bookings, max, B.COLORS[r.group]) + '<b>' + B.num(r.bookings) + '</b></td>' +
+        '<td class="num">' + B.eur(r.revenue) + '</td><td class="num">' + B.num(r.visits) + '</td>';
+    }, __('No visits or bookings in this period.', 'btbi'));
   }
 
-  // --- Heard about us (horizontal bar) ---
   function renderHeard(rows) {
-    destroyChart('chart-heard');
-    if (!rows || rows.length === 0) {
-      var ctx = document.getElementById('chart-heard').getContext('2d');
-      ctx.font = '14px system-ui';
-      ctx.fillStyle = '#999';
-      ctx.fillText(__('No "heard about us" data yet (requires Doctena import).', 'btbi'), 20, 40);
-      return;
-    }
-    var labels = rows.map(function (r) { return r.label; });
-    var counts = rows.map(function (r) { return parseInt(r.cnt); });
-
-    charts['chart-heard'] = new Chart(document.getElementById('chart-heard'), {
-      type: 'bar',
-      data: {
-        labels: labels,
-        datasets: [{
-          data: counts,
-          backgroundColor: '#94a3b8',
-          borderRadius: 4
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              afterLabel: function (ctx) {
-                return eur(parseInt(rows[ctx.dataIndex].revenue));
-              }
-            }
-          }
-        },
-        scales: { x: { beginAtZero: true } }
-      }
-    });
+    var max = Math.max.apply(null, rows.map(function (r) { return +r.cnt; }).concat(0));
+    B.fillTable($('table-heard'), rows.slice(0, 10), function (r) {
+      return '<td>' + esc(r.label) + '</td>' +
+        '<td class="btbi-cell-meter">' + meter(+r.cnt, max, '#257de0') + '<b>' + B.num(r.cnt) + '</b></td>' +
+        '<td class="num">' + B.eur(r.revenue) + '</td>';
+    }, __('No "heard about us" data yet (requires Doctena import).', 'btbi'));
   }
 
-  // --- Heatmap (HTML grid) ---
-  function renderHeatmap(data) {
-    var container = document.getElementById('heatmap-container');
-    if (!container) return;
+  // --- Heatmap: a real table, shaded in one hue ---
+  var HEAT = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
 
+  function renderHeatmap(rows) {
     var days = ['', __('Sun', 'btbi'), __('Mon', 'btbi'), __('Tue', 'btbi'), __('Wed', 'btbi'), __('Thu', 'btbi'), __('Fri', 'btbi'), __('Sat', 'btbi')];
-    var maxVal = 0;
-    var grid = {};
-
-    (data || []).forEach(function (r) {
-      var key = r.dow + '-' + r.hour;
-      grid[key] = parseInt(r.cnt);
-      if (grid[key] > maxVal) maxVal = grid[key];
+    var grid = {}, max = 0, peak = null;
+    rows.forEach(function (r) {
+      var n = +r.cnt;
+      grid[r.dow + '-' + r.hour] = n;
+      if (n > max) { max = n; peak = r; }
     });
-
-    var html = '<table class="btbi-heatmap-table"><thead><tr><th></th>';
-    for (var h = 0; h < 24; h++) {
-      html += '<th>' + h + '</th>';
-    }
+    var html = '<table class="btbi-heat"><thead><tr><th></th>';
+    for (var h = 0; h < 24; h++) html += '<th scope="col">' + h + '</th>';
     html += '</tr></thead><tbody>';
-
-    for (var d = 2; d <= 8; d++) { // Mon=2 ... Sun=8 (MySQL DAYOFWEEK: 1=Sun)
-      var dayIdx = d <= 7 ? d : 1;
-      html += '<tr><td class="btbi-heatmap-day">' + days[dayIdx] + '</td>';
-      for (var hr = 0; hr < 24; hr++) {
-        var val = grid[dayIdx + '-' + hr] || 0;
-        var intensity = maxVal > 0 ? Math.round(val / maxVal * 100) : 0;
-        var bg = intensity > 0
-          ? 'rgba(37, 99, 235, ' + (0.1 + intensity / 100 * 0.8) + ')'
-          : '#f1f5f9';
-        html += '<td class="btbi-heatmap-cell" style="background:' + bg + '" title="' + esc(days[dayIdx] + ' ' + hr + ':00 — ' + sprintf(__('%d clicks', 'btbi'), val)) + '">' + (val > 0 ? val : '') + '</td>';
+    [2, 3, 4, 5, 6, 7, 1].forEach(function (d) { // MySQL DAYOFWEEK: 1 = Sunday
+      html += '<tr><th scope="row">' + esc(days[d]) + '</th>';
+      for (var h = 0; h < 24; h++) {
+        var v = grid[d + '-' + h] || 0;
+        var step = v ? Math.min(6, Math.ceil(v / max * 7) - 1) : -1;
+        /* translators: %s: number of clicks */
+        html += '<td title="' + esc(days[d] + ' ' + h + ':00 – ' + sprintf(__('%s clicks', 'btbi'), B.num(v))) + '"' +
+          (v ? ' style="background:' + HEAT[step] + ';color:' + (step > 2 ? '#fff' : '#14213a') + '"' : '') + '>' + (v ? B.num(v) : '') + '</td>';
       }
       html += '</tr>';
-    }
-    html += '</tbody></table>';
-    container.innerHTML = html;
-  }
-
-  // --- Landing pages table ---
-  function renderLanding(data) {
-    var tbody = document.querySelector('#table-landing tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-
-    if (!data || data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8">' + esc(__('No data yet.', 'btbi')) + '</td></tr>';
-      return;
-    }
-
-    data.forEach(function (r) {
-      var tr = document.createElement('tr');
-      tr.innerHTML =
-        '<td>' + esc(r.page) + '</td>' +
-        '<td>' + (r.gsc_clicks || 0) + '</td>' +
-        '<td>' + r.visits + '</td>' +
-        '<td>' + r.organic_visits + '</td>' +
-        '<td>' + r.appt_clicks + '</td>' +
-        '<td>' + r.bookings + '</td>' +
-        '<td>' + eur(r.revenue) + '</td>' +
-        '<td>' + r.conversion + '%</td>';
-      tbody.appendChild(tr);
     });
+    $('heatmap-container').innerHTML = html + '</tbody></table>';
+    $('heatmap-peak').textContent = peak
+      /* translators: 1: weekday, 2: start hour, 3: end hour, 4: number of clicks */
+      ? sprintf(__('Busiest: %1$s %2$s:00–%3$s:00 with %4$s clicks', 'btbi'), days[peak.dow], peak.hour, +peak.hour + 1, B.num(peak.cnt))
+      : __('No appointment clicks in this period.', 'btbi');
   }
 
-  // --- Helpers ---
-  function destroyChart(id) {
-    if (charts[id]) {
-      charts[id].destroy();
-      delete charts[id];
-    }
+  function renderLanding(rows) {
+    var max = Math.max.apply(null, rows.map(function (r) { return r.visits; }).concat(0));
+    B.fillTable($('table-landing'), rows, function (r) {
+      return '<td>' + B.path(r.page) + '</td>' +
+        '<td class="btbi-cell-meter">' + meter(r.visits, max, '#257de0') + '<b>' + B.num(r.visits) + '</b></td>' +
+        '<td class="num">' + B.num(r.organic_visits) + '</td><td class="num">' + B.num(r.gsc_clicks) + '</td>' +
+        '<td class="num">' + B.num(r.appt_clicks) + '</td><td class="num">' + B.num(r.bookings) + '</td>' +
+        '<td class="num">' + B.eur(r.revenue) + '</td><td class="num">' + B.pct(r.conversion) + '</td>';
+    }, __('No data yet.', 'btbi'));
   }
 
-  function barOpts(yLabel) {
-    return {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { position: 'bottom' } },
-      scales: {
-        x: { stacked: true },
-        y: { stacked: true, beginAtZero: true, title: { display: true, text: yLabel } }
-      }
-    };
-  }
+  // --- Controls ---
+  groupEl.addEventListener('change', load);
+  compareEl.addEventListener('change', load);
+  $('btbi-export-csv').addEventListener('click', function () {
+    B.download('export/csv', { from: B.range().from, to: B.range().to });
+  });
+  [].forEach.call(document.querySelectorAll('#btbi-metric button'), function (b, i, all) {
+    b.addEventListener('click', function () {
+      metric = b.dataset.metric;
+      [].forEach.call(all, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      renderTrend();
+    });
+  });
 
-  function lineOpts(yLabel) {
-    return {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { position: 'bottom' } },
-      scales: {
-        y: { beginAtZero: true, title: { display: true, text: yLabel } }
-      }
-    };
-  }
-
-  function esc(str) {
-    var div = document.createElement('div');
-    div.textContent = str || '';
-    return div.innerHTML;
-  }
-
-  // --- Initial load ---
-  loadAll();
+  B.setupRange(load);
 })();

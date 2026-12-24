@@ -47,7 +47,7 @@ class BTBI_Report {
     }
 
     private static function eur( $cents ) {
-        return '€' . number_format( (int) $cents / 100, 0, ',', '.' );
+        return '€' . number_format_i18n( (int) $cents / 100 );
     }
 
     private static function change( $now, $before ) {
@@ -60,8 +60,8 @@ class BTBI_Report {
     }
 
     private static function table( $caption, $headers, $rows ) {
-        $th  = 'style="text-align:left;padding:6px 8px;border-bottom:2px solid #e2e8f0;font-size:12px;color:#475569;text-transform:uppercase;"';
-        $td  = 'style="padding:6px 8px;border-bottom:1px solid #f1f5f9;font-size:13px;"';
+        $th  = 'style="text-align:left;padding:6px 8px;border-bottom:1px solid #c5cdd9;font-size:12px;font-weight:600;color:#5b6780;"';
+        $td  = 'style="padding:8px;border-bottom:1px solid #e8ecf2;font-size:13px;"';
         $out = '<table role="table" style="width:100%;border-collapse:collapse;margin:8px 0 20px;"><caption style="text-align:left;font-weight:600;font-size:15px;padding:4px 0 8px;color:#0f172a;">' . esc_html( $caption ) . '</caption><thead><tr>';
         foreach ( $headers as $h ) {
             $out .= '<th scope="col" ' . $th . '>' . esc_html( $h ) . '</th>';
@@ -85,26 +85,26 @@ class BTBI_Report {
         $k      = $d['kpis'];
         $p      = $d['prev'];
         $groups = array(
-            'seo_maps'    => array( __( 'SEO & Maps', 'btbi' ), '#2563eb' ),
-            'direct'      => array( __( 'Direct', 'btbi' ), '#475569' ),
-            'staff_phone' => array( __( 'Staff / Phone', 'btbi' ), '#c2410c' ),
-            'other'       => array( __( 'Other', 'btbi' ), '#7e22ce' ),
+            'seo_maps'    => array( __( 'SEO & Maps', 'btbi' ), '#257de0' ),
+            'direct'      => array( __( 'Direct', 'btbi' ), '#00b894' ),
+            'staff_phone' => array( __( 'Staff / Phone', 'btbi' ), '#f47230' ),
+            'other'       => array( __( 'Other', 'btbi' ), '#6a4ce2' ),
         );
 
         $h  = '<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0f172a;max-width:760px;">';
-        $h .= '<h1 style="font-size:22px;margin:0 0 4px;">' . esc_html( sprintf(
+        $h .= '<div style="background:#14213a;color:#ffffff;border-radius:12px;padding:22px 24px;margin:0 0 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact;"><h1 style="font-size:24px;font-weight:650;line-height:1.25;margin:0 0 6px;color:#ffffff;">' . esc_html( sprintf(
             /* translators: %s: month and year */
             __( 'Booking Insights — %s', 'btbi' ),
             $d['label']
         ) ) . '</h1>';
-        $h .= '<p style="margin:0 0 16px;color:#64748b;font-size:13px;">' . esc_html( $d['site'] ) . ' · ' . esc_html( sprintf(
+        $h .= '<p style="margin:0;color:#c3cde0;font-size:13px;">' . esc_html( $d['site'] ) . ' · ' . esc_html( sprintf(
             /* translators: %s: previous month */
             __( 'Changes are compared with %s.', 'btbi' ),
             $d['prev_label']
-        ) ) . '</p>';
+        ) ) . '</p></div>';
 
         // Headline numbers.
-        $h .= '<table role="presentation" style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:0 -8px 16px;"><tr>';
+        $h .= '<table role="presentation" style="width:calc(100% + 16px);border-collapse:separate;border-spacing:8px 0;margin:0 -8px 16px;"><tr>';
         $tiles = array(
             array( __( 'Revenue', 'btbi' ), self::eur( $k['totals']['revenue'] ), self::change( $k['totals']['revenue'], $p['totals']['revenue'] ) ),
             array( __( 'Bookings', 'btbi' ), number_format_i18n( $k['totals']['bookings'] ), self::change( $k['totals']['bookings'], $p['totals']['bookings'] ) ),
@@ -112,9 +112,9 @@ class BTBI_Report {
             array( __( 'Appointment clicks', 'btbi' ), number_format_i18n( $k['totals']['appt_clicks'] ), self::change( $k['totals']['appt_clicks'], $p['totals']['appt_clicks'] ) ),
         );
         foreach ( $tiles as $t ) {
-            $h .= '<td style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;vertical-align:top;width:25%;">'
-                . '<div style="font-size:11px;text-transform:uppercase;color:#475569;letter-spacing:.4px;">' . esc_html( $t[0] ) . '</div>'
-                . '<div style="font-size:22px;font-weight:700;margin:2px 0;">' . esc_html( $t[1] ) . '</div>'
+            $h .= '<td style="background:#f4f6fa;border-radius:10px;padding:14px;vertical-align:top;width:25%;">'
+                . '<div style="font-size:13px;color:#5b6780;">' . esc_html( $t[0] ) . '</div>'
+                . '<div style="font-size:26px;font-weight:650;margin:2px 0;color:#14213a;">' . esc_html( $t[1] ) . '</div>'
                 . '<div style="font-size:12px;">' . $t[2] . '</div></td>';
         }
         $h .= '</tr></table>';
@@ -195,7 +195,7 @@ class BTBI_Report {
         }
         $h .= self::table( __( 'Top landing pages', 'btbi' ), array( __( 'Page', 'btbi' ), __( 'Visits', 'btbi' ), __( 'Appt clicks', 'btbi' ), __( 'Bookings', 'btbi' ), __( 'Revenue', 'btbi' ) ), $rows );
 
-        $h .= '<p style="color:#94a3b8;font-size:11px;margin-top:24px;">' . esc_html__( 'Bookings come from the Doctena import; bookings with no matching website visit are counted as Staff / Phone. Revenue uses booking values or the service price list. Generated by Brandiv Talpa Booking Insights.', 'btbi' ) . '</p>';
+        $h .= '<p style="color:#5b6780;font-size:12px;margin-top:24px;">' . esc_html__( 'Bookings come from the Doctena import; bookings with no matching website visit are counted as Staff / Phone. Revenue uses booking values or the service price list. Generated by Brandiv Talpa Booking Insights.', 'btbi' ) . '</p>';
         return $h . '</div>';
     }
 
@@ -203,7 +203,7 @@ class BTBI_Report {
         $map = array(
             'Visits'              => __( 'Visits', 'btbi' ),
             'Clicked appointment' => __( 'Clicked appointment', 'btbi' ),
-            'Popup opened'        => __( 'Popup opened', 'btbi' ),
+            'Popup opened'        => __( 'Opened booking window', 'btbi' ),
             'Started booking'     => __( 'Started booking', 'btbi' ),
             'Confirmed booking'   => __( 'Confirmed booking', 'btbi' ),
         );

@@ -1,7 +1,7 @@
 # Brandiv Talpa Booking Insights — Development Progress
 
 > **Last updated:** 2026-12-24
-> **Version 1.1.0 on `main` (`ca2bb56`).** All 6 phases are built, merged into `main` and tested on the LocalWP copy of talpadent.lu, including a Doctena booking walk-through stopped before submitting. Not yet installed on the live site. Remaining work needs the client (real Doctena export, Search Console access, prices, translation review) — see "Remaining work" below.
+> **Version 1.2.0** (admin redesign; follows 1.1.0, `ca2bb56`). All 6 phases are built, merged into `main` and tested on the LocalWP copy of talpadent.lu, including a Doctena booking walk-through stopped before submitting. Not yet installed on the live site. Remaining work needs the client (real Doctena export, Search Console access, prices, translation review) — see "Remaining work" below.
 > **Repo:** https://github.com/BrandivLabs/Brandiv-Talpa-Booking-Insights
 
 ---
@@ -124,6 +124,23 @@ Found by testing on the LocalWP clone of the real site (theme, Elementor, Cookie
 
 **Still unknown (needs the client / Doctena):** real export column names (importer reports unrecognised layouts and lists the columns it found), whether the export includes the booking-created date (without it, nothing can be matched to website visits), service prices, and whether Doctena offers a booking-complete callback (Route A, not built).
 
+### Admin redesign, 1.2.0 ✅
+
+- **New look on all 10 screens** — `admin.css` and every template rebuilt; works on desktop, tablet and phone. Settings are grouped into cards with a side menu (field names unchanged).
+- **Shared `assets/js/core.js`** — date range (kept when changing screen), filters, charts, tooltips, "Show as table", paging, and an error banner with retry. `dashboard.js` and `screens.js` are built on it.
+- **New charts on the lead and booking screens** — `GET /btbi/v1/leads/trend/{abandoned|recovered|lost|direct|bookings}`. The overview compares with the previous period (`?compare=1`).
+- **Changed figures:**
+  - Conversion rate and the funnel's "Confirmed booking" exclude Staff / Phone, so they are lower than in 1.1.0.
+  - Channels with bookings but no visits (phone) now appear in "Channels in detail".
+  - Abandoned includes visits still at "started booking" (under 24 hours).
+  - Recovered revenue counts each booking once.
+  - Charts and the daily CSV include days with no activity; dates use the site's timezone.
+- **Exports** — the bookings CSV follows the filters on screen.
+- **Print** — other plugins' notices are left out of the printed report.
+- **French** — 431 strings, all translated.
+
+**Tested (LocalWP, demo data since removed):** screen figures compared with direct SQL for all date presets, filters, groupings and exports; French admin and viewer; 1440, 1024 and 390 px; empty database; printed report; 24 backend checks; Search Console against a fake Google API. The tracker did not change, so the visitor journey was not repeated.
+
 ---
 
 ## File Structure (current)
@@ -188,7 +205,7 @@ docs/
 ## Remaining work
 
 **Go-live (Brandiv):**
-- Install 1.1.0 on talpadent.lu (staging first if available). Check that **Settings → Booking window selector** is `#dc-modal`.
+- Install 1.2.0 on talpadent.lu (staging first if available). Check that **Settings → Booking window selector** is `#dc-modal`.
 - Remove CSS ID `doctena-trigger` from the location-tabs widget on "Accueil" and "Page d'accueil" (see above).
 - After installing, visit the site as a visitor, click "Make an Appointment" and check that the visit appears on the dashboard and under Logs.
 - If the live cache layer caches REST responses, exclude `/wp-json/btbi/v1/collect`.

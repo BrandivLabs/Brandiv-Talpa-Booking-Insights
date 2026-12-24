@@ -3,11 +3,73 @@ defined( 'ABSPATH' ) || exit;
 
 class BTBI_Leads {
 
+    // Optional channel filter shared by tiles, charts and tables so they always agree.
+    private static function channel_sql( $channel, $col = 'channel_sub' ) {
+        global $wpdb;
+        return $channel ? $wpdb->prepare( " AND {$col} = %s", sanitize_text_field( $channel ) ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL
+    }
+
+    private static function bookings_filter_sql( $args ) {
+        global $wpdb;
+        $sql = self::channel_sql( $args['channel'] ?? '', 'channel_group' );
+        if ( ! empty( $args['search'] ) ) {
+            $like = '%' . $wpdb->esc_like( sanitize_text_field( $args['search'] ) ) . '%';
+            $sql .= $wpdb->prepare(
+                ' AND (service LIKE %s OR practitioner LIKE %s OR heard_about_us LIKE %s OR landing_path LIKE %s OR channel_sub LIKE %s)',
+                $like, $like, $like, $like, $like
+            );
+        }
+        return $sql;
+    }
+
+    /** Rows for the bookings CSV, using the same filters as the screen. */
+    public static function bookings_for_export( $from, $to, $args = array() ) {
+        global $wpdb;
+        return $wpdb->get_results( $wpdb->prepare(
+            'SELECT * FROM ' . btbi_table( 'bookings' ) . ' WHERE booked_at >= %s AND booked_at <= %s',
+            $from . ' 00:00:00',
+            $to . ' 23:59:59'
+        ) . self::bookings_filter_sql( $args ) . ' ORDER BY booked_at DESC' ); // phpcs:ignore WordPress.DB.PreparedSQL
+    }
+
+    /** Stacked chart for a lead screen: rows of period, series, value. Long ranges group by week or month. */
+    public static function trend( $screen, $from, $to, $args = array() ) {
+        global $wpdb;
+        $st      = btbi_table( 'sessions' );
+        $bt      = btbi_table( 'bookings' );
+        $channel = $args['channel'] ?? '';
+        $map     = array(
+            'abandoned' => array( $st, 'started_at', 'lead_status', 'COUNT(*)', "booking_intent = 1 AND lead_status IN ('intent','abandoned','recovered','lost')" . self::channel_sql( $channel ) ),
+            'recovered' => array( $st, 'lead_status_at', "'recovered'", 'COUNT(*)', "lead_status = 'recovered'" ),
+            'lost'      => array( $st, 'lead_status_at', "'lost'", 'COUNT(*)', "lead_status = 'lost'" . self::channel_sql( $channel ) ),
+            'direct'    => array( $st, 'started_at', 'channel_sub', 'COUNT(*)', "channel_group = 'direct'" . self::channel_sql( $channel ) ),
+            'bookings'  => array( $bt, 'booked_at', 'channel_group', 'COUNT(*)', '1=1' . self::bookings_filter_sql( $args ) ),
+        );
+        if ( ! isset( $map[ $screen ] ) ) {
+            return array( 'group' => 'day', 'periods' => array(), 'rows' => array() );
+        }
+        list( $table, $col, $series, $value, $where ) = $map[ $screen ];
+
+        $days  = ( strtotime( $to ) - strtotime( $from ) ) / DAY_IN_SECONDS + 1;
+        $group = $days > 200 ? 'month' : ( $days > 62 ? 'week' : 'day' );
+        $rows  = $wpdb->get_results( $wpdb->prepare(
+            'SELECT ' . str_replace( '%', '%%', BTBI_Stats::date_group_expr( $col, $group ) ) . " AS period, {$series} AS series, {$value} AS value
+             FROM {$table} WHERE {$col} >= %s AND {$col} <= %s", // phpcs:ignore WordPress.DB.PreparedSQL
+            $from . ' 00:00:00',
+            $to . ' 23:59:59'
+        ) . " AND {$where} GROUP BY period, series ORDER BY period" ); // phpcs:ignore WordPress.DB.PreparedSQL
+        foreach ( $rows as $r ) {
+            $r->value = (int) $r->value;
+        }
+        return array( 'group' => $group, 'periods' => BTBI_Stats::periods( $from, $to, $group ), 'rows' => $rows );
+    }
+
     public static function abandoned( $from, $to, $args = array() ) {
         global $wpdb;
         $table = btbi_table( 'sessions' );
 
-        $where   = array( "lead_status IN ('abandoned','recovered','lost')", "booking_intent = 1" );
+        // 'intent' = started booking less than 24 h ago, not yet counted as abandoned.
+        $where   = array( "lead_status IN ('intent','abandoned','recovered','lost')", "booking_intent = 1" );
         $prepare = array();
 
         $where[]   = 'started_at >= %s';
@@ -51,9 +113,10 @@ class BTBI_Leads {
         );
     }
 
-    public static function abandoned_kpis( $from, $to ) {
+    public static function abandoned_kpis( $from, $to, $channel = '' ) {
         global $wpdb;
         $table = btbi_table( 'sessions' );
+        $extra = self::channel_sql( $channel );
 
         $row = $wpdb->get_row( $wpdb->prepare(
             "SELECT
@@ -66,7 +129,7 @@ class BTBI_Leads {
                AND started_at >= %s AND started_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         $total     = (int) ( $row->total ?? 0 );
         $recovered = (int) ( $row->recovered ?? 0 );
@@ -76,11 +139,10 @@ class BTBI_Leads {
             "SELECT landing_path FROM {$table}
              WHERE lead_status IN ('abandoned','recovered','lost')
                AND booking_intent = 1
-               AND started_at >= %s AND started_at <= %s
-             GROUP BY landing_path ORDER BY COUNT(*) DESC LIMIT 1",
+               AND started_at >= %s AND started_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra . ' GROUP BY landing_path ORDER BY COUNT(*) DESC LIMIT 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         return array(
             'total'          => $total,
@@ -154,25 +216,19 @@ class BTBI_Leads {
 
         $revenue = (int) $wpdb->get_var( $wpdb->prepare(
             "SELECT COALESCE(SUM(b.value_cents), 0)
-             FROM {$sess} s
-             INNER JOIN {$book} b ON b.id = s.recovered_booking_id
-             WHERE s.lead_status = 'recovered'
-               AND s.lead_status_at >= %s AND s.lead_status_at <= %s",
-            $from . ' 00:00:00',
-            $to . ' 23:59:59'
-        ) );
-
-        $total_intent = (int) $wpdb->get_var( $wpdb->prepare(
-            "SELECT COUNT(*) FROM {$sess}
-             WHERE lead_status IN ('abandoned','recovered','lost')
-               AND booking_intent = 1
-               AND started_at >= %s AND started_at <= %s",
+             FROM {$book} b
+             WHERE b.id IN (
+                SELECT s.recovered_booking_id FROM {$sess} s
+                WHERE s.lead_status = 'recovered' AND s.recovered_booking_id IS NOT NULL
+                  AND s.lead_status_at >= %s AND s.lead_status_at <= %s
+             )",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
         ) );
 
         $count = (int) ( $row->total ?? 0 );
-        $rate  = $total_intent > 0 ? round( $count / $total_intent * 100, 1 ) : 0;
+        // Same definition as the Abandoned screen, so both show the same rate.
+        $rate  = self::abandoned_kpis( $from, $to )['recovery_rate'];
 
         return array(
             'count'         => $count,
@@ -228,8 +284,9 @@ class BTBI_Leads {
         );
     }
 
-    public static function lost_kpis( $from, $to ) {
+    public static function lost_kpis( $from, $to, $channel = '' ) {
         global $wpdb;
+        $extra   = self::channel_sql( $channel );
         $table   = btbi_table( 'sessions' );
         $avg_val = (int) BTBI_Settings::get( 'avg_booking_value', 8000 );
 
@@ -239,7 +296,7 @@ class BTBI_Leads {
                AND lead_status_at >= %s AND lead_status_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         $count    = (int) ( $row->total ?? 0 );
         $est_lost = $count * $avg_val;
@@ -247,20 +304,18 @@ class BTBI_Leads {
         $top_channel = $wpdb->get_var( $wpdb->prepare(
             "SELECT channel_sub FROM {$table}
              WHERE lead_status = 'lost'
-               AND lead_status_at >= %s AND lead_status_at <= %s
-             GROUP BY channel_sub ORDER BY COUNT(*) DESC LIMIT 1",
+               AND lead_status_at >= %s AND lead_status_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra . ' GROUP BY channel_sub ORDER BY COUNT(*) DESC LIMIT 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         $top_page = $wpdb->get_var( $wpdb->prepare(
             "SELECT landing_path FROM {$table}
              WHERE lead_status = 'lost'
-               AND lead_status_at >= %s AND lead_status_at <= %s
-             GROUP BY landing_path ORDER BY COUNT(*) DESC LIMIT 1",
+               AND lead_status_at >= %s AND lead_status_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra . ' GROUP BY landing_path ORDER BY COUNT(*) DESC LIMIT 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         return array(
             'count'              => $count,
@@ -410,7 +465,7 @@ class BTBI_Leads {
         ), OBJECT_K );
 
         $gsc   = self::gsc_pages( $from, $to );
-        $pages = array_unique( array_merge( array_keys( $gsc ), array_keys( $visits ) ) );
+        $pages = array_unique( array_merge( array_keys( $gsc ), array_keys( $visits ), array_keys( $bookings ) ) );
 
         $out = array();
         foreach ( $pages as $page ) {
@@ -494,8 +549,8 @@ class BTBI_Leads {
         while ( $day <= $end ) {
             $d                        = gmdate( 'Y-m-d', $day );
             $out['labels'][]          = $d;
-            $out['gsc_clicks'][]      = isset( $gsc[ $d ] ) ? (int) $gsc[ $d ]->clicks : 0;
-            $out['gsc_impressions'][] = isset( $gsc[ $d ] ) ? (int) $gsc[ $d ]->impressions : 0;
+            $out['gsc_clicks'][]      = isset( $gsc[ $d ] ) ? (int) $gsc[ $d ]->clicks : null; // Not published yet, rather than zero.
+            $out['gsc_impressions'][] = isset( $gsc[ $d ] ) ? (int) $gsc[ $d ]->impressions : null;
             $out['visits'][]          = isset( $visits[ $d ] ) ? (int) $visits[ $d ]->visits : 0;
             $out['appt_clicks'][]     = isset( $visits[ $d ] ) ? (int) $visits[ $d ]->appt_clicks : 0;
             $out['bookings'][]        = isset( $bookings[ $d ] ) ? (int) $bookings[ $d ]->bookings : 0;
@@ -550,8 +605,9 @@ class BTBI_Leads {
         );
     }
 
-    public static function direct_kpis( $from, $to ) {
+    public static function direct_kpis( $from, $to, $channel = '' ) {
         global $wpdb;
+        $extra = self::channel_sql( $channel );
         $sess = btbi_table( 'sessions' );
         $book = btbi_table( 'bookings' );
 
@@ -563,7 +619,7 @@ class BTBI_Leads {
                AND started_at >= %s AND started_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         $bookings = $wpdb->get_row( $wpdb->prepare(
             "SELECT COUNT(*) as cnt, COALESCE(SUM(value_cents), 0) as rev
@@ -572,7 +628,7 @@ class BTBI_Leads {
                AND booked_at >= %s AND booked_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         $visits = (int) ( $row->visits ?? 0 );
         $bk_cnt = (int) ( $bookings->cnt ?? 0 );
@@ -665,8 +721,9 @@ class BTBI_Leads {
         );
     }
 
-    public static function bookings_kpis( $from, $to ) {
+    public static function bookings_kpis( $from, $to, $args = array() ) {
         global $wpdb;
+        $extra = self::bookings_filter_sql( $args );
         $table = btbi_table( 'bookings' );
 
         $row = $wpdb->get_row( $wpdb->prepare(
@@ -677,15 +734,14 @@ class BTBI_Leads {
              WHERE booked_at >= %s AND booked_at <= %s",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         $top_service = $wpdb->get_var( $wpdb->prepare(
             "SELECT service FROM {$table}
-             WHERE booked_at >= %s AND booked_at <= %s
-             GROUP BY service ORDER BY COUNT(*) DESC LIMIT 1",
+             WHERE booked_at >= %s AND booked_at <= %s AND service != ''",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
-        ) );
+        ) . $extra . ' GROUP BY service ORDER BY COUNT(*) DESC LIMIT 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
 
         return array(
             'total'        => (int) ( $row->total ?? 0 ),

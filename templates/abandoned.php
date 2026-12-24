@@ -1,58 +1,48 @@
-<?php defined( 'ABSPATH' ) || exit; ?>
-<div class="wrap btbi-wrap">
-    <div class="btbi-header">
-        <h1><?php esc_html_e( 'Abandoned Bookings', 'btbi' ); ?></h1>
-        <div class="btbi-controls">
-            <select id="btbi-preset" aria-label="<?php esc_attr_e( 'Date range', 'btbi' ); ?>">
-                <option value="7"><?php esc_html_e( 'Last 7 days', 'btbi' ); ?></option>
-                <option value="30" selected><?php esc_html_e( 'Last 30 days', 'btbi' ); ?></option>
-                <option value="90"><?php esc_html_e( 'Last 90 days', 'btbi' ); ?></option>
-                <option value="custom"><?php esc_html_e( 'Custom', 'btbi' ); ?></option>
-            </select>
-            <input type="date" id="btbi-from" aria-label="<?php esc_attr_e( 'From date', 'btbi' ); ?>" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d', strtotime( '-30 days' ) ) ); ?>">
-            <input type="date" id="btbi-to" aria-label="<?php esc_attr_e( 'To date', 'btbi' ); ?>" class="btbi-date-input" value="<?php echo esc_attr( gmdate( 'Y-m-d' ) ); ?>">
-        </div>
-    </div>
+<?php
+defined( 'ABSPATH' ) || exit;
+BTBI_Admin::page_start( __( 'Abandoned Bookings', 'btbi' ), __( 'Visitors who started booking and did not finish.', 'btbi' ) );
+$statuses = array(
+    ''          => __( 'All', 'btbi' ),
+    'intent'    => __( 'Started booking', 'btbi' ),
+    'abandoned' => __( 'Abandoned', 'btbi' ),
+    'recovered' => __( 'Recovered', 'btbi' ),
+    'lost'      => __( 'Lost', 'btbi' ),
+);
+?>
+    <div class="btbi-filters"><?php BTBI_Admin::channel_select(); ?></div>
 
     <div class="btbi-kpi-row" id="btbi-kpis">
-        <div class="btbi-kpi btbi-kpi--orange"><span class="btbi-kpi__label"><?php esc_html_e( 'Total Abandoned', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-total">—</span></div>
-        <div class="btbi-kpi btbi-kpi--green"><span class="btbi-kpi__label"><?php esc_html_e( 'Recovery Rate', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-rate">—</span></div>
-        <div class="btbi-kpi"><span class="btbi-kpi__label"><?php esc_html_e( 'Avg Time in Popup', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-popup">—</span></div>
-        <div class="btbi-kpi"><span class="btbi-kpi__label"><?php esc_html_e( 'Top Abandoning Page', 'btbi' ); ?></span><span class="btbi-kpi__value" id="kpi-page" style="font-size:14px;">—</span></div>
+        <?php
+        BTBI_Admin::tile( 'kpi-total', __( 'Total Abandoned', 'btbi' ), true, __( 'Includes those later recovered or lost', 'btbi' ) );
+        BTBI_Admin::tile( 'kpi-rate', __( 'Recovery Rate', 'btbi' ), false, __( 'Came back and booked', 'btbi' ) );
+        BTBI_Admin::tile( 'kpi-popup', __( 'Avg time in booking window', 'btbi' ), false, __( 'minutes:seconds', 'btbi' ) );
+        BTBI_Admin::tile( 'kpi-page', __( 'Top Abandoning Page', 'btbi' ) );
+        ?>
     </div>
 
-    <div class="btbi-filters">
-        <select id="btbi-channel-filter" aria-label="<?php esc_attr_e( 'Filter by channel', 'btbi' ); ?>">
-            <option value=""><?php esc_html_e( 'All Channels', 'btbi' ); ?></option>
-            <option value="seo_organic"><?php esc_html_e( 'SEO (Organic)', 'btbi' ); ?></option>
-            <option value="maps"><?php esc_html_e( 'Maps', 'btbi' ); ?></option>
-            <option value="direct"><?php esc_html_e( 'Direct', 'btbi' ); ?></option>
-            <option value="social"><?php esc_html_e( 'Social', 'btbi' ); ?></option>
-            <option value="paid_google"><?php esc_html_e( 'Google Ads', 'btbi' ); ?></option>
-            <option value="referral"><?php esc_html_e( 'Referral', 'btbi' ); ?></option>
-        </select>
-        <select id="btbi-status-filter" aria-label="<?php esc_attr_e( 'Filter by status', 'btbi' ); ?>">
-            <option value=""><?php esc_html_e( 'All Statuses', 'btbi' ); ?></option>
-            <option value="abandoned"><?php esc_html_e( 'Abandoned', 'btbi' ); ?></option>
-            <option value="recovered"><?php esc_html_e( 'Recovered', 'btbi' ); ?></option>
-            <option value="lost"><?php esc_html_e( 'Lost', 'btbi' ); ?></option>
-        </select>
-    </div>
+    <?php BTBI_Admin::chart_card( 'chart-screen', __( 'Unfinished bookings over time', 'btbi' ), __( 'By the day the visit started. Under 24 hours old counts as "started booking"; after 30 days it counts as lost.', 'btbi' ) ); ?>
 
-    <table class="btbi-table widefat striped" id="btbi-leads-table">
-        <thead>
-            <tr>
-                <th scope="col"><?php esc_html_e( 'Date', 'btbi' ); ?></th>
-                <th scope="col"><?php esc_html_e( 'Visitor', 'btbi' ); ?></th>
-                <th scope="col"><?php esc_html_e( 'Source / Channel', 'btbi' ); ?></th>
-                <th scope="col"><?php esc_html_e( 'Landing Page', 'btbi' ); ?></th>
-                <th scope="col"><?php esc_html_e( 'Pages', 'btbi' ); ?></th>
-                <th scope="col"><?php esc_html_e( 'Time in Popup', 'btbi' ); ?></th>
-                <th scope="col"><?php esc_html_e( 'Last Seen', 'btbi' ); ?></th>
-                <th scope="col"><?php esc_html_e( 'Status', 'btbi' ); ?></th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
-    <nav class="btbi-pagination" id="btbi-pagination" aria-label="<?php esc_attr_e( 'Pagination', 'btbi' ); ?>"></nav>
+    <section class="btbi-card">
+        <div class="btbi-card__head">
+            <div><h2><?php esc_html_e( 'Visits', 'btbi' ); ?></h2></div>
+            <div class="btbi-seg btbi-seg--small" id="btbi-status-filter" role="group" aria-label="<?php esc_attr_e( 'Filter by status', 'btbi' ); ?>">
+                <?php foreach ( $statuses as $key => $label ) : ?>
+                    <button type="button" data-status="<?php echo esc_attr( $key ); ?>" aria-pressed="<?php echo $key === '' ? 'true' : 'false'; ?>"><?php echo esc_html( $label ); ?> <em></em></button>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php
+        BTBI_Admin::table_open( 'btbi-leads-table', array(
+            __( 'Date', 'btbi' )             => false,
+            __( 'Visitor', 'btbi' )          => false,
+            __( 'Source / Channel', 'btbi' ) => false,
+            __( 'Landing Page', 'btbi' )     => false,
+            __( 'Pages', 'btbi' )            => true,
+            __( 'Time in window', 'btbi' )   => true,
+            __( 'Last Seen', 'btbi' )        => false,
+            __( 'Status', 'btbi' )           => false,
+        ) );
+        BTBI_Admin::pager();
+        ?>
+    </section>
 </div>
