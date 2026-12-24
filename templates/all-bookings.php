@@ -35,15 +35,14 @@
             <option value="50">50 per page</option>
             <option value="100">100 per page</option>
         </select>
+        <button type="button" class="button" id="btbi-export-bookings"><?php esc_html_e( 'Export CSV', 'btbi' ); ?></button>
     </div>
 
     <table class="btbi-table widefat striped" id="btbi-leads-table">
         <thead>
             <tr>
                 <th><?php esc_html_e( 'Booked', 'btbi' ); ?></th>
-                <?php if ( current_user_can( 'btbi_manage' ) ) : ?>
                 <th><?php esc_html_e( 'Customer', 'btbi' ); ?></th>
-                <?php endif; ?>
                 <th><?php esc_html_e( 'Service', 'btbi' ); ?></th>
                 <th><?php esc_html_e( 'Practitioner', 'btbi' ); ?></th>
                 <th><?php esc_html_e( 'Value', 'btbi' ); ?></th>
@@ -56,7 +55,9 @@
     </table>
     <div class="btbi-pagination" id="btbi-pagination"></div>
 
-    <?php if ( ! current_user_can( 'btbi_manage' ) ) : ?>
-    <p class="btbi-note"><?php esc_html_e( 'Customer details are only visible to administrators.', 'btbi' ); ?></p>
+    <?php if ( current_user_can( 'btbi_manage' ) ) : ?>
+    <p class="btbi-note"><?php esc_html_e( 'Change a booking\'s channel with the dropdown if the automatic match is wrong. Bookings with no matching website visit are counted as Staff / Phone. Search covers service, practitioner, channel, "heard about us" and landing page (patient details are encrypted, so they are not searchable).', 'btbi' ); ?></p>
+    <?php else : ?>
+    <p class="btbi-note"><?php esc_html_e( 'Full customer details are only visible to administrators.', 'btbi' ); ?></p>
     <?php endif; ?>
 </div>

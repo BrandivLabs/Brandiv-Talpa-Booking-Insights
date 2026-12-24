@@ -437,6 +437,56 @@
     color: #075985;
 }
 
+.btbi-status--converted {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+/* Bookings */
+.btbi-muted {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.btbi-channel-edit {
+    margin-top: 4px;
+    font-size: 12px;
+    max-width: 190px;
+}
+
+.btbi-inline-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+
+.btbi-import-result {
+    padding: 8px 12px;
+    margin: 12px 0;
+}
+
+.btbi-import-result .btbi-list {
+    list-style: disc;
+    margin-left: 20px;
+}
+
+.btbi-warning {
+    color: #92400e;
+    background: #fef3c7;
+    padding: 6px 10px;
+    border-radius: 4px;
+}
+
+.btbi-prices-table {
+    max-width: 700px;
+}
+
+.btbi-unpriced td {
+    background: #fffbeb;
+}
+
 /* Lead screen filters */
 .btbi-filters input[type="text"] {
     border: 1px solid #ddd;

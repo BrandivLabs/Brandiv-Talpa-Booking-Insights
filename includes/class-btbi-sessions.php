@@ -91,20 +91,6 @@ class BTBI_Sessions {
         ) );
     }
 
-    public static function find_by_fingerprint( $fingerprint, $exclude_key = '' ) {
-        global $wpdb;
-        if ( empty( $fingerprint ) ) {
-            return null;
-        }
-        return $wpdb->get_row( $wpdb->prepare(
-            "SELECT * FROM " . btbi_table( 'sessions' ) . "
-             WHERE fingerprint = %s AND session_key != %s AND lead_status = 'abandoned'
-             ORDER BY started_at DESC LIMIT 1",
-            $fingerprint,
-            $exclude_key
-        ) );
-    }
-
     private static function clean_path( $path ) {
         $path = wp_parse_url( $path, PHP_URL_PATH );
         return sanitize_text_field( $path ?: '/' );

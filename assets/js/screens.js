@@ -38,8 +38,23 @@
     return '€' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
+  var CHANNEL_LABELS = {
+    seo_organic: 'SEO (Organic Search)',
+    maps: 'Maps',
+    direct: 'Direct',
+    direct_wom: 'Direct - word of mouth',
+    direct_returning: 'Direct - returning customer',
+    staff_phone: 'Staff / phone booking',
+    paid_google: 'Google Ads',
+    paid_microsoft: 'Microsoft Ads',
+    social: 'Social',
+    email: 'Email',
+    ai: 'AI',
+    referral: 'Referral'
+  };
+
   function badge(sub) {
-    return '<span class="btbi-badge btbi-badge--' + esc(sub) + '">' + esc(sub) + '</span>';
+    return '<span class="btbi-badge btbi-badge--' + esc(sub) + '">' + esc(CHANNEL_LABELS[sub] || sub) + '</span>';
   }
 
   function statusBadge(status) {
@@ -48,7 +63,8 @@
     return '<span class="btbi-badge" style="' +
       (status === 'abandoned' ? 'background:#fef3c7;color:#92400e;' :
        status === 'recovered' ? 'background:#dcfce7;color:#166534;' :
-       status === 'lost' ? 'background:#fee2e2;color:#991b1b;' : '') +
+       status === 'lost' ? 'background:#fee2e2;color:#991b1b;' :
+       status === 'converted' ? 'background:#dbeafe;color:#1e40af;' : '') +
       '">' + esc(status) + '</span>';
   }
 
@@ -416,10 +432,61 @@
 
   if (isBookings) {
     var bookingsTable = document.getElementById('btbi-leads-table');
-    var hasPii = bookingsTable.querySelector('th') &&
-      bookingsTable.querySelectorAll('thead th').length > 7;
+    var currentBookingsPage = 1;
+    var METHOD_LABELS = {
+      auto_time: 'matched visit',
+      offline: 'phone / in person',
+      unmatched: 'no visit found',
+      manual: 'set by hand'
+    };
+
+    function channelCell(r, channels) {
+      var sub = r.channel_sub || r.channel_group || '';
+      var html = badge(sub);
+      if (channels && channels.length) {
+        html += '<br><select class="btbi-channel-edit" data-id="' + esc(String(r.id)) + '" aria-label="Change channel">';
+        channels.forEach(function (c) {
+          html += '<option value="' + esc(c) + '"' + (c === sub ? ' selected' : '') + '>' + esc(CHANNEL_LABELS[c] || c) + '</option>';
+        });
+        html += '</select>';
+      }
+      if (r.attribution_method) {
+        html += '<br><span class="btbi-muted">' + esc(METHOD_LABELS[r.attribution_method] || r.attribution_method) + '</span>';
+      }
+      return html;
+    }
+
+    bookingsTable.addEventListener('change', function (e) {
+      if (!e.target.classList.contains('btbi-channel-edit')) return;
+      var sel = e.target;
+      sel.disabled = true;
+      fetch(API + 'bookings/' + encodeURIComponent(sel.getAttribute('data-id')) + '/attribute', {
+        method: 'POST',
+        headers: { 'X-WP-Nonce': NONCE, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel_sub: sel.value })
+      }).then(function (r) {
+        if (!r.ok) throw new Error('save failed');
+        loadBookings(currentBookingsPage);
+      }).catch(function () {
+        sel.disabled = false;
+        alert('Could not save the channel. Please try again.');
+      });
+    });
+
+    var exportBtn = document.getElementById('btbi-export-bookings');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', function () {
+        var dates = getDates();
+        var url = new URL(API + 'export/bookings', location.origin);
+        url.searchParams.set('from', dates.from);
+        url.searchParams.set('to', dates.to);
+        url.searchParams.set('_wpnonce', NONCE);
+        window.location.href = url.toString();
+      });
+    }
 
     function loadBookings(page) {
+      currentBookingsPage = page || 1;
       var dates = getDates();
       var channel = document.getElementById('btbi-channel-filter') ? document.getElementById('btbi-channel-filter').value : '';
       var search = document.getElementById('btbi-search') ? document.getElementById('btbi-search').value : '';
@@ -439,23 +506,22 @@
         var tbody = bookingsTable.querySelector('tbody');
         tbody.innerHTML = '';
         if (!data.rows || data.rows.length === 0) {
-          var colCount = data.has_pii ? 8 : 7;
-          tbody.innerHTML = '<tr><td colspan="' + colCount + '">No bookings found. Import bookings from Doctena in Settings.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8">No bookings found for these dates. ' +
+            (btbiAdmin.canManage ? 'Import bookings from Doctena in Settings.' : '') + '</td></tr>';
           renderPagination({ page: 1, pages: 1, total: 0 }, loadBookings);
           return;
         }
         data.rows.forEach(function (r) {
           var tr = document.createElement('tr');
-          var html = '<td>' + esc(r.booked_at) + '</td>';
-          if (data.has_pii) {
-            html += '<td><strong>' + esc(r.customer_name || '') + '</strong><br>' +
-              '<span style="color:#999;">' + esc(r.customer_email || '') + '</span><br>' +
-              '<span style="color:#999;">' + esc(r.customer_phone || '') + '</span></td>';
-          }
-          html += '<td>' + esc(r.service) + (r.service_category ? '<br><span style="color:#999;">' + esc(r.service_category) + '</span>' : '') + '</td>' +
+          var html = '<td>' + esc(r.booked_at) +
+            (r.appointment_at && r.appointment_at !== r.booked_at ? '<br><span class="btbi-muted">appt ' + esc(r.appointment_at) + '</span>' : '') + '</td>';
+          html += '<td><strong>' + esc(r.customer_name || '—') + '</strong>' +
+            (r.customer_email ? '<br><span class="btbi-muted">' + esc(r.customer_email) + '</span>' : '') +
+            (r.customer_phone ? '<br><span class="btbi-muted">' + esc(r.customer_phone) + '</span>' : '') + '</td>';
+          html += '<td>' + esc(r.service || '—') + (r.service_category ? '<br><span class="btbi-muted">' + esc(r.service_category) + '</span>' : '') + '</td>' +
             '<td>' + esc(r.practitioner || '—') + '</td>' +
             '<td>' + formatEur(r.value_cents || 0) + '</td>' +
-            '<td>' + badge(r.channel_sub || r.channel_group || '') + '</td>' +
+            '<td>' + channelCell(r, data.channels) + '</td>' +
             '<td>' + esc(r.heard_about_us || '—') + '</td>' +
             '<td>' + esc(r.landing_path || '—') + '</td>';
           tr.innerHTML = html;

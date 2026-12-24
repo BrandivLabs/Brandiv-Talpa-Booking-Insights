@@ -122,7 +122,7 @@ class BTBI_Leads {
                     b.service, b.value_cents, b.channel_sub as return_channel,
                     b.landing_path as return_landing
              FROM {$sess} s
-             LEFT JOIN {$book} b ON b.session_id = s.id
+             LEFT JOIN {$book} b ON b.id = s.recovered_booking_id
              {$where_sql}
              ORDER BY s.lead_status_at DESC
              LIMIT %d OFFSET %d", // phpcs:ignore
@@ -155,7 +155,7 @@ class BTBI_Leads {
         $revenue = (int) $wpdb->get_var( $wpdb->prepare(
             "SELECT COALESCE(SUM(b.value_cents), 0)
              FROM {$sess} s
-             INNER JOIN {$book} b ON b.session_id = s.id
+             INNER JOIN {$book} b ON b.id = s.recovered_booking_id
              WHERE s.lead_status = 'recovered'
                AND s.lead_status_at >= %s AND s.lead_status_at <= %s",
             $from . ' 00:00:00',
@@ -499,10 +499,8 @@ class BTBI_Leads {
 
         if ( ! empty( $args['search'] ) ) {
             $like      = '%' . $wpdb->esc_like( sanitize_text_field( $args['search'] ) ) . '%';
-            $where[]   = '(service LIKE %s OR heard_about_us LIKE %s OR landing_path LIKE %s)';
-            $prepare[] = $like;
-            $prepare[] = $like;
-            $prepare[] = $like;
+            $where[]   = '(service LIKE %s OR practitioner LIKE %s OR heard_about_us LIKE %s OR landing_path LIKE %s OR channel_sub LIKE %s)';
+            array_push( $prepare, $like, $like, $like, $like, $like );
         }
 
         $where_sql = 'WHERE ' . implode( ' AND ', $where );
@@ -516,26 +514,30 @@ class BTBI_Leads {
             ...$prepare
         ) );
 
-        $cols = 'booked_at, service, service_category, practitioner, value_cents, currency,
-                 channel_group, channel_sub, heard_about_us, landing_path, attribution_method, source';
-
-        if ( current_user_can( 'btbi_manage' ) ) {
-            $cols .= ', customer_name, customer_email, customer_phone';
-        }
-
         $rows = $wpdb->get_results( $wpdb->prepare(
-            "SELECT {$cols} FROM {$table} {$where_sql}
+            "SELECT id, booked_at, booked_at_exact, appointment_at, service, service_category, practitioner,
+                    value_cents, currency, channel_group, channel_sub, heard_about_us, landing_path,
+                    attribution_method, source, customer_name, customer_email, customer_phone
+             FROM {$table} {$where_sql}
              ORDER BY booked_at DESC
              LIMIT %d OFFSET %d", // phpcs:ignore
             ...array_merge( $prepare, array( $per_page, $offset ) )
         ) );
+
+        $full = current_user_can( 'btbi_manage' );
+        foreach ( $rows as $row ) {
+            foreach ( BTBI_Bookings::customer_fields( $row, $full ) as $k => $v ) {
+                $row->$k = $v;
+            }
+        }
 
         return array(
             'rows'     => $rows,
             'total'    => $total,
             'page'     => $page,
             'pages'    => max( 1, (int) ceil( $total / $per_page ) ),
-            'has_pii'  => current_user_can( 'btbi_manage' ),
+            'has_pii'  => $full,
+            'channels' => $full ? BTBI_Bookings::manual_channels() : array(),
         );
     }
 

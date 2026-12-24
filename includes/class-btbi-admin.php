@@ -6,7 +6,6 @@ class BTBI_Admin {
     public static function init() {
         add_action( 'admin_menu', array( __CLASS__, 'register_menus' ) );
         add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
-        add_action( 'rest_api_init', array( __CLASS__, 'register_rest_routes' ) );
     }
 
     public static function register_menus() {
@@ -44,7 +43,8 @@ class BTBI_Admin {
 
         $admin_data = array(
             'restUrl' => rest_url( 'btbi/v1/' ),
-            'nonce'   => wp_create_nonce( 'wp_rest' ),
+            'nonce'     => wp_create_nonce( 'wp_rest' ),
+            'canManage' => current_user_can( 'btbi_manage' ),
         );
 
         $is_overview = strpos( $hook, 'btbi-overview' ) !== false
@@ -203,6 +203,68 @@ class BTBI_Admin {
             'methods'  => 'GET',
             'callback' => array( __CLASS__, 'rest_bookings_kpis' ),
         ) ) );
+        register_rest_route( 'btbi/v1', '/export/bookings', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_export_bookings' ),
+        ) ) );
+
+        register_rest_route( 'btbi/v1', '/bookings/(?P<id>\d+)/attribute', array(
+            'methods'             => 'POST',
+            'callback'            => array( __CLASS__, 'rest_attribute_booking' ),
+            'permission_callback' => function () {
+                return current_user_can( 'btbi_manage' );
+            },
+            'args'                => array(
+                'channel_sub' => array( 'required' => true, 'type' => 'string' ),
+            ),
+        ) );
+    }
+
+    public static function rest_attribute_booking( $request ) {
+        $ok = BTBI_Bookings::set_manual( (int) $request['id'], sanitize_key( $request['channel_sub'] ) );
+        if ( ! $ok ) {
+            return new WP_Error( 'btbi_bad_channel', __( 'Unknown channel.', 'btbi' ), array( 'status' => 400 ) );
+        }
+        BTBI_Logger::info( 'system', "Booking #{$request['id']} manually attributed to {$request['channel_sub']}." );
+        return new WP_REST_Response( array( 'ok' => true ), 200 );
+    }
+
+    public static function rest_export_bookings( $request ) {
+        global $wpdb;
+        list( $from, $to ) = self::parse_dates( $request );
+        $full = current_user_can( 'btbi_manage' );
+
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            'SELECT * FROM ' . btbi_table( 'bookings' ) . ' WHERE booked_at >= %s AND booked_at <= %s ORDER BY booked_at DESC',
+            $from . ' 00:00:00',
+            $to . ' 23:59:59'
+        ) );
+
+        BTBI_Logger::info( 'system', sprintf( 'Bookings exported (%d rows, %s to %s, %s).', count( $rows ), $from, $to, $full ? 'full details' : 'masked' ) );
+
+        header( 'Content-Type: text/csv; charset=utf-8' );
+        header( 'Content-Disposition: attachment; filename=bookings-' . $from . '-to-' . $to . '.csv' );
+
+        $out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        fputcsv( $out, array( 'Booked', 'Appointment', 'Customer', 'Email', 'Phone', 'Service', 'Category', 'Practitioner', 'Value (EUR)', 'Channel', 'Attribution', 'Booked via', 'Heard about us', 'Landing page' ) );
+        foreach ( $rows as $r ) {
+            $c = BTBI_Bookings::customer_fields( $r, $full );
+            fputcsv( $out, array_map( array( __CLASS__, 'csv_safe' ), array(
+                $r->booked_at, $r->appointment_at, $c['customer_name'], $c['customer_email'], $c['customer_phone'],
+                $r->service, $r->service_category, $r->practitioner, number_format( $r->value_cents / 100, 2, '.', '' ),
+                BTBI_Source::channel_sub_label( $r->channel_sub ), $r->attribution_method, $r->source,
+                $r->heard_about_us, $r->landing_path,
+            ) ) );
+        }
+        fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+        exit;
+    }
+
+    // Stops spreadsheet apps from running imported text as a formula.
+    private static function csv_safe( $value ) {
+        $value = (string) $value;
+        return ( $value !== '' && strpbrk( $value[0], '=+-@' ) !== false ) ? "'" . $value : $value;
     }
 
     public static function rest_logs( $request ) {

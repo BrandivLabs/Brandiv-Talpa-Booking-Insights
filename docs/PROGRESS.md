@@ -1,7 +1,7 @@
 # Brandiv Talpa Booking Insights — Development Progress
 
-> **Last updated:** 2026-12-21
-> **Latest commit:** `5bbde52` on `main`
+> **Last updated:** 2026-12-24
+> **Phase 5:** built on branch `phase-5` (worktree `Desktop/abdullah/btbi-phase5`), tested on the LocalWP copy of talpadent.lu. Phase 4 (Search Console) is still to do.
 > **Repo:** https://github.com/BrandivLabs/Brandiv-Talpa-Booking-Insights
 
 ---
@@ -57,6 +57,26 @@ Everything built and working:
   - `templates/all-bookings.php` — date range, 4 KPI tiles, search input, channel filter, per-page selector, PII visibility control
 - **Updated screens.js** — full rewrite handling all 6 screens (abandoned, recovered, lost, search, direct, bookings) + existing logs, with shared date controls, pagination helper, formatMs/formatEur/badge/statusBadge utilities
 - **CSS additions** — status badge styles (abandoned/recovered/lost/visitor/intent), filter input styles
+
+### Phase 5: Doctena Bookings ✅ (branch `phase-5`)
+
+- **DB version 2** — `bookings.customer_*` widened to varchar(255) for ciphertext, `bookings.booked_at_exact` (0 when the CSV has no booking-created date), `sessions.recovered_booking_id`. Applied automatically by `maybe_upgrade()`.
+- **`class-btbi-crypto.php`** — AES-256-GCM encryption of patient name/email/phone, key derived from `wp_salt('auth')` (changing the AUTH salt makes stored PII unreadable). `hash()` for dedupe, `initials()` / `mask_phone()` for viewers.
+- **`class-btbi-import.php`** — Doctena CSV import from Settings (admin-post `btbi_import_bookings`, nonce + `btbi_manage`). Reads from PHP's temp upload, never stores the file. Auto-detects `;` `,` tab, UTF-8 BOM and Windows-1252. Header aliases in EN/FR/DE (see `$aliases`). Skips cancelled/no-show rows, duplicates (by Doctena ID or keyed hash), unreadable dates. Day-first dates; money like `€80,00`, `1.200,00`, `1,234.56`. Value fallback: CSV price → service price list → default value. Logs counts only (no PII). Also handles `btbi_reattribute` and `btbi_save_prices`.
+- **`class-btbi-bookings.php`** — Attribution, oldest booking first:
+  - `source` phone/walk-in → `staff_phone`, method `offline`
+  - online/unknown with exact booked_at → session with `booking_intent=1`, `last_seen ≥ booked_at−24h`, `started_at ≤ booked_at+2h`, not linked to another booking, longest `popup_ms` wins → method `auto_time`; session becomes `converted`
+  - then any earlier `abandoned`/`lost` session with the same fingerprint (within 30 days) becomes `recovered` with `recovered_booking_id`
+  - nothing found → `staff_phone`, method `unmatched`
+  - `manual` (set in All Bookings) is never overwritten by re-runs
+  - Email matching is not possible: sessions store no email by design.
+- **Recovery change** — the tracker no longer marks a lead recovered on a return visit; recovery now requires a matched booking (Recovered screen joins `recovered_booking_id`). `BTBI_Sessions::find_by_fingerprint()` removed.
+- **Settings page** — import form with result summary, "Re-run channel attribution", service price list (pre-filled with imported services that have no price, option to back-fill bookings with value 0).
+- **All Bookings** — Customer column for everyone: admins see full details, viewers see initials + `•••• 1234`; decrypted server-side only. Admin channel dropdown per row (`POST /bookings/{id}/attribute`, `btbi_manage` only), attribution method shown under the badge, Export CSV (`GET /export/bookings`, masked for viewers, formula-injection safe). Search covers service, practitioner, channel, heard-about-us, landing page (PII is encrypted so not searchable).
+- **Bug fix (pre-existing since Phase 1)** — admin REST routes were registered only inside `is_admin()`, which is never true for `/wp-json/` requests, so every dashboard/lead/logs endpoint returned 404. Routes now register on every request; each still checks `btbi_view_stats` / `btbi_manage`.
+- **Tested on LocalWP** with a fictional French CSV: match + recovery, phone booking, duplicate, cancelled and bad-date rows, price back-fill, manual channel kept after re-run, viewer masking, endpoint permissions (401 logged out, 403 viewer write, 400 bad channel).
+
+**Still unknown (needs the client / Doctena):** real export column names (importer reports unrecognised layouts and lists the columns it found), whether the export includes the booking-created date (without it, nothing can be matched to website visits), service prices, and whether Doctena offers a booking-complete callback (Route A, not built).
 
 ---
 
@@ -178,7 +198,7 @@ CREATE TABLE btbi_gsc (
 
 ---
 
-### Phase 5: Doctena Bookings & All Bookings Screen 🔲
+### Phase 5: Doctena Bookings & All Bookings Screen ✅ (original brief, kept for reference — see "Completed Phases" for what was built)
 
 **Goal:** Import real booking data from Doctena (CSV or API), match bookings to tracked sessions for channel attribution, and populate the All Bookings screen with real data.
 

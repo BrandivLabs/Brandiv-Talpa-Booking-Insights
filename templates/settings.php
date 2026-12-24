@@ -119,4 +119,136 @@ $gsc_data = $settings['gsc_key_json'] ? json_decode( $settings['gsc_key_json'], 
 
         <?php submit_button(); ?>
     </form>
+
+    <?php
+    $result    = BTBI_Import::pop_result();
+    $prices    = BTBI_Bookings::prices();
+    $unpriced  = BTBI_Bookings::unpriced_services();
+    $method_labels = array(
+        'auto_time' => __( 'matched to a website visit', 'btbi' ),
+        'offline'   => __( 'booked by phone or in person', 'btbi' ),
+        'unmatched' => __( 'no matching visit (counted as Staff / Phone)', 'btbi' ),
+    );
+    ?>
+
+    <hr />
+    <h2 id="btbi-bookings-import"><?php esc_html_e( 'Doctena bookings import', 'btbi' ); ?></h2>
+
+    <?php if ( $result ) : ?>
+        <div class="notice <?php echo empty( $result['error'] ) ? 'notice-success' : 'notice-error'; ?> inline btbi-import-result">
+            <?php if ( ! empty( $result['error'] ) ) : ?>
+                <p><strong><?php echo esc_html( $result['error'] ); ?></strong></p>
+                <?php if ( ! empty( $result['headers'] ) ) : ?>
+                    <p><?php esc_html_e( 'Columns found in your file:', 'btbi' ); ?> <code><?php echo esc_html( implode( ' | ', $result['headers'] ) ); ?></code></p>
+                <?php endif; ?>
+            <?php elseif ( isset( $result['stats'] ) ) : ?>
+                <p><strong><?php echo esc_html( sprintf(
+                    /* translators: 1: file name, 2: imported count */
+                    __( '%1$s: %2$d bookings imported.', 'btbi' ),
+                    $result['file'],
+                    $result['stats']['imported']
+                ) ); ?></strong>
+                <?php echo esc_html( sprintf(
+                    /* translators: 1: duplicates, 2: cancelled, 3: invalid */
+                    __( 'Skipped: %1$d already imported, %2$d cancelled, %3$d unreadable.', 'btbi' ),
+                    $result['stats']['duplicates'],
+                    $result['stats']['cancelled'],
+                    $result['stats']['invalid']
+                ) ); ?></p>
+                <?php if ( ! empty( $result['attribution'] ) ) : ?>
+                    <ul class="btbi-list">
+                        <?php foreach ( $result['attribution'] as $method => $n ) : ?>
+                            <li><?php echo esc_html( $n . ' ' . ( $method_labels[ $method ] ?? $method ) ); ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+                <?php foreach ( $result['warnings'] as $w ) : ?>
+                    <p class="btbi-warning"><?php echo esc_html( $w ); ?></p>
+                <?php endforeach; ?>
+                <?php foreach ( $result['errors'] as $e ) : ?>
+                    <p class="description"><?php echo esc_html( $e ); ?></p>
+                <?php endforeach; ?>
+                <p class="description"><?php esc_html_e( 'Columns recognised:', 'btbi' ); ?> <code><?php echo esc_html( implode( ', ', $result['columns'] ) ); ?></code></p>
+            <?php elseif ( isset( $result['reattributed'] ) ) : ?>
+                <p><strong><?php esc_html_e( 'Attribution re-run:', 'btbi' ); ?></strong>
+                <?php
+                $parts = array();
+                foreach ( $result['reattributed'] as $method => $n ) {
+                    $parts[] = $n . ' ' . ( $method_labels[ $method ] ?? $method );
+                }
+                echo esc_html( implode( ', ', $parts ) );
+                ?></p>
+            <?php elseif ( isset( $result['prices'] ) ) : ?>
+                <p><strong><?php echo esc_html( sprintf(
+                    /* translators: 1: services saved, 2: bookings updated */
+                    __( 'Saved %1$d service prices. Updated %2$d bookings that had no value.', 'btbi' ),
+                    $result['prices']['saved'],
+                    $result['prices']['applied']
+                ) ); ?></strong></p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <p><?php esc_html_e( 'Export your appointments from Doctena Pro as CSV (or save the Excel export as CSV) and upload it here. Bookings already imported are skipped, so you can re-upload overlapping date ranges safely. Cancelled appointments are skipped.', 'btbi' ); ?></p>
+    <p class="description"><?php esc_html_e( 'Recognised columns (English, French or German headers): appointment date and time, booking created date, patient name (or first + last name), email, phone, service / reason, category, practitioner, price, online/offline, "How did you hear about us", status, appointment ID. Only the date column is required.', 'btbi' ); ?></p>
+    <p class="description"><?php esc_html_e( 'Patient name, email and phone are encrypted in the database and are only visible to administrators.', 'btbi' ); ?></p>
+
+    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="btbi-inline-form">
+        <input type="hidden" name="action" value="btbi_import_bookings" />
+        <?php wp_nonce_field( 'btbi_import_bookings' ); ?>
+        <input type="file" name="btbi_bookings_file" accept=".csv,.txt,text/csv" required />
+        <?php submit_button( __( 'Import bookings', 'btbi' ), 'primary', 'submit', false ); ?>
+    </form>
+
+    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="btbi-inline-form">
+        <input type="hidden" name="action" value="btbi_reattribute" />
+        <?php wp_nonce_field( 'btbi_reattribute' ); ?>
+        <?php submit_button( __( 'Re-run channel attribution', 'btbi' ), 'secondary', 'submit', false ); ?>
+        <span class="description"><?php esc_html_e( 'Re-matches all bookings to website visits. Bookings you set by hand are kept.', 'btbi' ); ?></span>
+    </form>
+
+    <hr />
+    <h2 id="btbi-service-prices"><?php esc_html_e( 'Service prices', 'btbi' ); ?></h2>
+    <p><?php esc_html_e( 'Used as the booking value when the Doctena export has no price. The service name must match the export exactly.', 'btbi' ); ?></p>
+
+    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+        <input type="hidden" name="action" value="btbi_save_prices" />
+        <?php wp_nonce_field( 'btbi_save_prices' ); ?>
+        <table class="widefat striped btbi-prices-table">
+            <thead>
+                <tr>
+                    <th><?php esc_html_e( 'Service', 'btbi' ); ?></th>
+                    <th style="width:160px;"><?php esc_html_e( 'Price (EUR)', 'btbi' ); ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ( $prices as $p ) : ?>
+                    <tr>
+                        <td><input type="text" name="btbi_price_name[]" value="<?php echo esc_attr( $p->service_name ); ?>" class="regular-text" /></td>
+                        <td><input type="text" inputmode="decimal" name="btbi_price_value[]" value="<?php echo esc_attr( number_format( $p->default_value_cents / 100, 2, ',', '' ) ); ?>" /></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php foreach ( $unpriced as $service ) : ?>
+                    <tr class="btbi-unpriced">
+                        <td><input type="text" name="btbi_price_name[]" value="<?php echo esc_attr( $service ); ?>" class="regular-text" /> <span class="description"><?php esc_html_e( 'from imports, no price yet', 'btbi' ); ?></span></td>
+                        <td><input type="text" inputmode="decimal" name="btbi_price_value[]" value="" placeholder="0,00" /></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php for ( $i = 0; $i < 3; $i++ ) : ?>
+                    <tr>
+                        <td><input type="text" name="btbi_price_name[]" value="" class="regular-text" placeholder="<?php esc_attr_e( 'New service name', 'btbi' ); ?>" /></td>
+                        <td><input type="text" inputmode="decimal" name="btbi_price_value[]" value="" placeholder="0,00" /></td>
+                    </tr>
+                <?php endfor; ?>
+            </tbody>
+        </table>
+        <p class="description"><?php esc_html_e( 'To remove a service, clear its name. Rows without a price are not saved.', 'btbi' ); ?></p>
+        <p>
+            <label>
+                <input type="checkbox" name="btbi_apply_prices" value="1" checked />
+                <?php esc_html_e( 'Also fill in these prices on imported bookings that have no value yet', 'btbi' ); ?>
+            </label>
+        </p>
+        <?php submit_button( __( 'Save service prices', 'btbi' ), 'secondary' ); ?>
+    </form>
 </div>

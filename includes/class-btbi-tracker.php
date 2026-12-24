@@ -161,29 +161,6 @@ class BTBI_Tracker {
             }
         }
 
-        // Check for recovery: does this fingerprint match an abandoned session?
-        $fp = sanitize_text_field( $body['fp'] ?? '' );
-        if ( $fp && $has_interact ) {
-            $abandoned = BTBI_Sessions::find_by_fingerprint( $fp, $sid );
-            if ( $abandoned ) {
-                global $wpdb;
-                $wpdb->update(
-                    btbi_table( 'sessions' ),
-                    array(
-                        'lead_status'    => 'recovered',
-                        'lead_status_at' => current_time( 'mysql' ),
-                    ),
-                    array( 'id' => $abandoned->id ),
-                    array( '%s', '%s' ),
-                    array( '%d' )
-                );
-                BTBI_Logger::info( 'tracking', 'Recovered abandoned session.', array(
-                    'original_session' => $abandoned->session_key,
-                    'new_session'      => $sid,
-                ) );
-            }
-        }
-
         return new WP_REST_Response( array( 'ok' => true ), 200 );
     }
 
