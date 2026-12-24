@@ -25,6 +25,7 @@ class BTBI_Install {
             self::create_tables();
             self::create_roles();
             self::schedule_cron();
+            BTBI_GSC::migrate_legacy_key();
             update_option( 'btbi_db_version', BTBI_DB_VERSION );
         }
     }
@@ -209,6 +210,11 @@ CREATE TABLE {$p}logs (
         }
         delete_option( 'btbi_db_version' );
         delete_option( 'btbi_settings' );
+        delete_option( 'btbi_gsc_key' );
+        delete_option( 'btbi_gsc_status' );
+        delete_option( 'btbi_gsc_backfill' );
+        delete_transient( 'btbi_gsc_token' );
+        wp_clear_scheduled_hook( 'btbi_gsc_backfill_step' );
         remove_role( 'btbi_viewer' );
         $admin = get_role( 'administrator' );
         if ( $admin ) {

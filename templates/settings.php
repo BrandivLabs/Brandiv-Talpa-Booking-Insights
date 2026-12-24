@@ -1,10 +1,11 @@
 <?php
 defined( 'ABSPATH' ) || exit;
-$settings = BTBI_Settings::get_all();
-$gsc_data = $settings['gsc_key_json'] ? json_decode( $settings['gsc_key_json'], true ) : null;
+$settings  = BTBI_Settings::get_all();
+$gsc_email = BTBI_GSC::client_email();
 ?>
 <div class="wrap btbi-wrap">
     <h1><?php esc_html_e( 'Booking Insights — Settings', 'btbi' ); ?></h1>
+    <?php settings_errors( 'btbi_settings' ); ?>
 
     <form method="post" action="options.php" enctype="multipart/form-data">
         <?php settings_fields( 'btbi_settings' ); ?>
@@ -80,18 +81,20 @@ $gsc_data = $settings['gsc_key_json'] ? json_decode( $settings['gsc_key_json'], 
             <tr>
                 <th><?php esc_html_e( 'Service account key', 'btbi' ); ?></th>
                 <td>
-                    <?php if ( $gsc_data && isset( $gsc_data['client_email'] ) ) : ?>
-                        <p><strong><?php esc_html_e( 'Connected:', 'btbi' ); ?></strong> <code><?php echo esc_html( $gsc_data['client_email'] ); ?></code></p>
-                        <p class="description"><?php esc_html_e( 'Upload a new JSON file to replace the existing key.', 'btbi' ); ?></p>
+                    <?php if ( $gsc_email ) : ?>
+                        <p><strong><?php esc_html_e( 'Key uploaded for:', 'btbi' ); ?></strong> <code><?php echo esc_html( $gsc_email ); ?></code></p>
+                        <p class="description"><?php esc_html_e( 'Upload a new JSON file to replace it. The key is stored encrypted and is never shown again.', 'btbi' ); ?></p>
+                    <?php else : ?>
+                        <p class="description"><?php esc_html_e( 'Upload the JSON key of a Google Cloud service account that has the Search Console API enabled.', 'btbi' ); ?></p>
                     <?php endif; ?>
-                    <input type="file" name="btbi_gsc_key_file" accept=".json" />
+                    <input type="file" name="btbi_gsc_key_file" accept=".json,application/json" />
                 </td>
             </tr>
             <tr>
                 <th><?php esc_html_e( 'Property', 'btbi' ); ?></th>
                 <td>
                     <input type="text" name="btbi_settings[gsc_property]" value="<?php echo esc_attr( $settings['gsc_property'] ); ?>" class="regular-text" placeholder="sc-domain:talpadent.lu" />
-                    <p class="description"><?php esc_html_e( 'Domain property (sc-domain:example.com) or URL prefix (https://example.com/).', 'btbi' ); ?></p>
+                    <p class="description"><?php esc_html_e( 'Exactly as in Search Console: a domain property (sc-domain:talpadent.lu, or just talpadent.lu) or a URL-prefix property (https://talpadent.lu/).', 'btbi' ); ?></p>
                 </td>
             </tr>
         </table>
@@ -130,6 +133,86 @@ $gsc_data = $settings['gsc_key_json'] ? json_decode( $settings['gsc_key_json'], 
         'unmatched' => __( 'no matching visit (counted as Staff / Phone)', 'btbi' ),
     );
     ?>
+
+    <?php
+    $gsc        = BTBI_GSC::status();
+    $gsc_notice = BTBI_GSC::pop_notice();
+    $bf         = $gsc['backfill'];
+    ?>
+    <hr />
+    <h2 id="btbi-gsc"><?php esc_html_e( 'Search Console sync', 'btbi' ); ?></h2>
+
+    <?php if ( $gsc_notice ) : ?>
+        <div class="notice notice-<?php echo $gsc_notice['type'] === 'error' ? 'error' : 'success'; ?> inline btbi-import-result"><p><?php echo esc_html( $gsc_notice['text'] ); ?></p></div>
+    <?php endif; ?>
+
+    <?php if ( ! $gsc['client_email'] || ! $gsc['property'] ) : ?>
+        <p><?php esc_html_e( 'Not connected. Upload a service account key and enter the property above, save, then click "Sync now" to test the connection.', 'btbi' ); ?></p>
+        <ol class="btbi-steps">
+            <li><?php esc_html_e( 'Google Cloud Console: create a project and enable the "Google Search Console API".', 'btbi' ); ?></li>
+            <li><?php esc_html_e( 'IAM & Admin → Service Accounts: create one, then Keys → Add key → JSON. Upload that file above.', 'btbi' ); ?></li>
+            <li><?php esc_html_e( 'Search Console → Settings → Users and permissions: add the service account email with "Restricted" access.', 'btbi' ); ?></li>
+        </ol>
+    <?php else : ?>
+        <table class="widefat striped btbi-status-table">
+            <tbody>
+                <tr><th><?php esc_html_e( 'Service account', 'btbi' ); ?></th><td><code><?php echo esc_html( $gsc['client_email'] ); ?></code> <span class="description"><?php esc_html_e( '(must be added as a user in Search Console)', 'btbi' ); ?></span></td></tr>
+                <tr><th><?php esc_html_e( 'Property', 'btbi' ); ?></th><td><code><?php echo esc_html( $gsc['property'] ); ?></code></td></tr>
+                <tr><th><?php esc_html_e( 'Data stored', 'btbi' ); ?></th><td>
+                    <?php if ( $gsc['rows_total'] ) : ?>
+                        <?php echo esc_html( sprintf(
+                            /* translators: 1: rows, 2: first day, 3: last day */
+                            __( '%1$s rows, %2$s to %3$s', 'btbi' ),
+                            number_format_i18n( $gsc['rows_total'] ),
+                            $gsc['first_day'],
+                            $gsc['last_day']
+                        ) ); ?>
+                    <?php else : ?>
+                        <?php esc_html_e( 'None yet', 'btbi' ); ?>
+                    <?php endif; ?>
+                </td></tr>
+                <tr><th><?php esc_html_e( 'Last sync', 'btbi' ); ?></th><td><?php echo esc_html( $gsc['last_sync'] ? $gsc['last_sync'] . ( $gsc['last_range'] ? ' (' . $gsc['last_range'] . ')' : '' ) : __( 'Never', 'btbi' ) ); ?></td></tr>
+                <tr><th><?php esc_html_e( 'Next automatic sync', 'btbi' ); ?></th><td><?php echo esc_html( $gsc['next_sync'] ? wp_date( 'Y-m-d H:i', $gsc['next_sync'] ) . ' — ' . __( 'last 5 days, daily', 'btbi' ) : __( 'Not scheduled', 'btbi' ) ); ?></td></tr>
+                <?php if ( $gsc['last_error'] ) : ?>
+                    <tr><th><?php esc_html_e( 'Last error', 'btbi' ); ?></th><td class="btbi-error-text"><?php echo esc_html( $gsc['last_error'] ); ?></td></tr>
+                <?php endif; ?>
+                <?php if ( is_array( $bf ) ) : ?>
+                    <tr><th><?php esc_html_e( 'Backfill', 'btbi' ); ?></th><td>
+                        <?php
+                        if ( $bf['state'] === 'running' ) {
+                            /* translators: 1: months done, 2: total months, 3: date reached */
+                            echo esc_html( sprintf( __( 'Running: %1$d of %2$d months done (back to %3$s). Refresh to update.', 'btbi' ), $bf['done'], $bf['total'], $bf['next_end'] ) );
+                        } elseif ( $bf['state'] === 'done' ) {
+                            /* translators: 1: rows, 2: start date */
+                            echo esc_html( sprintf( __( 'Finished: %1$s rows back to %2$s.', 'btbi' ), number_format_i18n( $bf['rows'] ), $bf['stop'] ) );
+                        } else {
+                            echo '<span class="btbi-error-text">' . esc_html( __( 'Stopped with an error: ', 'btbi' ) . $bf['error'] ) . '</span>';
+                        }
+                        ?>
+                    </td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+
+        <div class="btbi-inline-form">
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="btbi_gsc_sync_now" />
+                <?php wp_nonce_field( 'btbi_gsc_sync_now' ); ?>
+                <?php submit_button( __( 'Sync now (last 5 days)', 'btbi' ), 'primary', 'submit', false ); ?>
+            </form>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                <input type="hidden" name="action" value="btbi_gsc_backfill" />
+                <?php wp_nonce_field( 'btbi_gsc_backfill' ); ?>
+                <?php submit_button( __( 'Backfill last 16 months', 'btbi' ), 'secondary', 'submit', false, is_array( $bf ) && $bf['state'] === 'running' ? array( 'disabled' => 'disabled' ) : null ); ?>
+            </form>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Remove the Search Console key? Synced data is kept.', 'btbi' ) ); ?>');">
+                <input type="hidden" name="action" value="btbi_gsc_remove_key" />
+                <?php wp_nonce_field( 'btbi_gsc_remove_key' ); ?>
+                <?php submit_button( __( 'Remove key', 'btbi' ), 'delete', 'submit', false ); ?>
+            </form>
+        </div>
+        <p class="description"><?php esc_html_e( 'Google publishes Search Console data with a 2–3 day delay, so the most recent days are always empty.', 'btbi' ); ?></p>
+    <?php endif; ?>
 
     <hr />
     <h2 id="btbi-bookings-import"><?php esc_html_e( 'Doctena bookings import', 'btbi' ); ?></h2>

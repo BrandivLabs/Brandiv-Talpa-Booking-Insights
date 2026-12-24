@@ -13,7 +13,6 @@ class BTBI_Settings {
         'log_retention_days' => 90,
         'default_value'      => 0,
         'avg_booking_value'  => 8000, // cents
-        'gsc_key_json'       => '',
         'gsc_property'       => '',
         'delete_on_uninstall' => '0',
     );
@@ -57,18 +56,22 @@ class BTBI_Settings {
         $clean['log_retention_days'] = max( 7, intval( $input['log_retention_days'] ?? 90 ) );
         $clean['default_value']      = max( 0, intval( $input['default_value'] ?? 0 ) );
         $clean['avg_booking_value']  = max( 0, intval( $input['avg_booking_value'] ?? 8000 ) );
-        $clean['gsc_property']       = sanitize_text_field( $input['gsc_property'] ?? '' );
+        $property = trim( sanitize_text_field( $input['gsc_property'] ?? '' ) );
+        // A bare domain means a domain property, which the API names "sc-domain:".
+        if ( $property !== '' && strpos( $property, 'sc-domain:' ) !== 0 && ! preg_match( '#^https?://#', $property ) ) {
+            $property = 'sc-domain:' . preg_replace( '#^www\.#', '', $property );
+        }
+        if ( preg_match( '#^https?://#', $property ) ) {
+            $property = trailingslashit( $property );
+        }
+        $clean['gsc_property'] = $property;
         $clean['delete_on_uninstall'] = ! empty( $input['delete_on_uninstall'] ) ? '1' : '0';
 
-        // GSC key: keep existing if not re-uploaded
-        $existing = get_option( 'btbi_settings', array() );
-        $clean['gsc_key_json'] = $existing['gsc_key_json'] ?? '';
-
-        if ( ! empty( $_FILES['btbi_gsc_key_file']['tmp_name'] ) ) {
-            $json = file_get_contents( $_FILES['btbi_gsc_key_file']['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-            $data = json_decode( $json, true );
-            if ( $data && isset( $data['client_email'], $data['private_key'] ) ) {
-                $clean['gsc_key_json'] = $json;
+        $file = $_FILES['btbi_gsc_key_file'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+        if ( $file && ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) === UPLOAD_ERR_OK && is_uploaded_file( $file['tmp_name'] ) && $file['size'] < 20000 ) {
+            $saved = BTBI_GSC::save_key( file_get_contents( $file['tmp_name'] ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+            if ( is_wp_error( $saved ) ) {
+                add_settings_error( 'btbi_settings', 'btbi_gsc_key', $saved->get_error_message() );
             }
         }
 

@@ -13,7 +13,7 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'BTBI_VERSION', '1.0.0' );
-define( 'BTBI_DB_VERSION', '2' );
+define( 'BTBI_DB_VERSION', '3' );
 define( 'BTBI_FILE', __FILE__ );
 define( 'BTBI_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BTBI_URL', plugin_dir_url( __FILE__ ) );
@@ -29,6 +29,7 @@ require_once BTBI_DIR . 'includes/class-btbi-leads.php';
 require_once BTBI_DIR . 'includes/class-btbi-crypto.php';
 require_once BTBI_DIR . 'includes/class-btbi-bookings.php';
 require_once BTBI_DIR . 'includes/class-btbi-import.php';
+require_once BTBI_DIR . 'includes/class-btbi-gsc.php';
 require_once BTBI_DIR . 'includes/class-btbi-cron.php';
 require_once BTBI_DIR . 'includes/class-btbi-admin.php';
 require_once BTBI_DIR . 'includes/class-btbi-install.php';
@@ -43,6 +44,7 @@ function btbi_init() {
     BTBI_Settings::init();
     BTBI_Tracker::init();
     BTBI_Cron::init();
+    BTBI_GSC::init();
 
     // REST requests are never is_admin(), so admin routes must register on every request.
     add_action( 'rest_api_init', array( 'BTBI_Admin', 'register_rest_routes' ) );
@@ -50,6 +52,7 @@ function btbi_init() {
     if ( is_admin() ) {
         BTBI_Admin::init();
         BTBI_Import::init();
+        BTBI_GSC::init_admin();
     }
 }
 

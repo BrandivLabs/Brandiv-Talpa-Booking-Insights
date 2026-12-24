@@ -55,7 +55,12 @@ class BTBI_Admin {
             wp_enqueue_script( 'btbi-dashboard', BTBI_URL . 'assets/js/dashboard.js', array( 'btbi-chartjs' ), BTBI_VERSION, true );
             wp_localize_script( 'btbi-dashboard', 'btbiAdmin', $admin_data );
         } else {
-            wp_enqueue_script( 'btbi-screens', BTBI_URL . 'assets/js/screens.js', array(), BTBI_VERSION, true );
+            $deps = array();
+            if ( strpos( $hook, 'btbi-search' ) !== false ) {
+                wp_enqueue_script( 'btbi-chartjs', BTBI_URL . 'assets/js/chart.umd.js', array(), '4.4.7', true );
+                $deps[] = 'btbi-chartjs';
+            }
+            wp_enqueue_script( 'btbi-screens', BTBI_URL . 'assets/js/screens.js', $deps, BTBI_VERSION, true );
             wp_localize_script( 'btbi-screens', 'btbiAdmin', $admin_data );
         }
     }
@@ -182,6 +187,14 @@ class BTBI_Admin {
         register_rest_route( 'btbi/v1', '/leads/search-pages', array_merge( $admin_args, array(
             'methods'  => 'GET',
             'callback' => array( __CLASS__, 'rest_search_pages' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/search-queries', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_search_queries' ),
+        ) ) );
+        register_rest_route( 'btbi/v1', '/leads/search-trend', array_merge( $admin_args, array(
+            'methods'  => 'GET',
+            'callback' => array( __CLASS__, 'rest_search_trend' ),
         ) ) );
         register_rest_route( 'btbi/v1', '/leads/direct', array_merge( $admin_args, array(
             'methods'  => 'GET',
@@ -434,6 +447,16 @@ class BTBI_Admin {
     public static function rest_search_pages( $request ) {
         list( $from, $to ) = self::parse_dates( $request );
         return new WP_REST_Response( BTBI_Leads::search_landing_pages( $from, $to ), 200 );
+    }
+
+    public static function rest_search_queries( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::search_queries( $from, $to ), 200 );
+    }
+
+    public static function rest_search_trend( $request ) {
+        list( $from, $to ) = self::parse_dates( $request );
+        return new WP_REST_Response( BTBI_Leads::search_trend( $from, $to ), 200 );
     }
 
     public static function rest_direct_leads( $request ) {

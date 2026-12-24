@@ -487,6 +487,26 @@
     background: #fffbeb;
 }
 
+/* Search Console */
+.btbi-status-table {
+    max-width: 900px;
+    margin: 12px 0;
+}
+
+.btbi-status-table th {
+    width: 200px;
+    font-weight: 600;
+}
+
+.btbi-error-text {
+    color: #b91c1c;
+}
+
+.btbi-steps {
+    list-style: decimal;
+    margin-left: 20px;
+}
+
 /* Lead screen filters */
 .btbi-filters input[type="text"] {
     border: 1px solid #ddd;

@@ -106,6 +106,7 @@
                 <thead>
                     <tr>
                         <th><?php esc_html_e( 'Page', 'btbi' ); ?></th>
+                        <th title="<?php esc_attr_e( 'Clicks from Google search results (Search Console)', 'btbi' ); ?>"><?php esc_html_e( 'Google clicks', 'btbi' ); ?></th>
                         <th><?php esc_html_e( 'Visits', 'btbi' ); ?></th>
                         <th><?php esc_html_e( 'Organic', 'btbi' ); ?></th>
                         <th><?php esc_html_e( 'Appt clicks', 'btbi' ); ?></th>

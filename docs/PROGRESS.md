@@ -1,7 +1,7 @@
 # Brandiv Talpa Booking Insights — Development Progress
 
 > **Last updated:** 2026-12-24
-> **Phase 5:** built on branch `phase-5` (worktree `Desktop/abdullah/btbi-phase5`), tested on the LocalWP copy of talpadent.lu. Phase 4 (Search Console) is still to do.
+> **Phases 4 and 5:** built on branches `phase-5` and `phase-4` (phase-4 sits on top of phase-5), worktree `Desktop/abdullah/btbi-phase5`, tested on the LocalWP copy of talpadent.lu. Neither is merged to `main` yet. Phase 6 is next.
 > **Repo:** https://github.com/BrandivLabs/Brandiv-Talpa-Booking-Insights
 
 ---
@@ -76,6 +76,19 @@ Everything built and working:
 - **Bug fix (pre-existing since Phase 1)** — admin REST routes were registered only inside `is_admin()`, which is never true for `/wp-json/` requests, so every dashboard/lead/logs endpoint returned 404. Routes now register on every request; each still checks `btbi_view_stats` / `btbi_manage`.
 - **Tested on LocalWP** with a fictional French CSV: match + recovery, phone booking, duplicate, cancelled and bad-date rows, price back-fill, manual channel kept after re-run, viewer masking, endpoint permissions (401 logged out, 403 viewer write, 400 bad channel).
 
+### Phase 4: Search Console ✅ (branch `phase-4`, on top of `phase-5`)
+
+- **`class-btbi-gsc.php`** — no Google SDK. RS256 JWT signed with `openssl_sign`, exchanged at `oauth2.googleapis.com/token`; access token cached (encrypted) in a transient for ~55 min, cleared on 401.
+- **Key storage** — moved out of the autoloaded `btbi_settings` into option `btbi_gsc_key` (encrypted with `BTBI_Crypto`, autoload off). Only `client_email` + `private_key` are kept. Legacy keys are migrated by `maybe_upgrade()` (DB version 3). Settings page never prints the key.
+- **Sync** — `searchAnalytics.query` with `dataState: final`, two passes per range: `[date,page]` (stored with `query = ''`, exact page totals) and `[date,page,query]` (query rows; Google omits anonymised queries so these sum lower). Pages are stored as URL paths so they join with `sessions.landing_path`; variants such as `#:~:text=` fragments are summed per path, position is impression-weighted. Upsert on `row_hash` (re-sync updates, never duplicates). Paginates past 25,000 rows.
+- **Schedule** — existing daily `btbi_cron_gsc_sync` now re-syncs the last 5 days. Backfill (16 months) runs as chained single cron events (`btbi_gsc_backfill_step`), one month per run, progress in option `btbi_gsc_backfill`; stops and reports on error.
+- **Errors** — 403/404 from Google become a plain instruction naming the service-account email and property. Last sync, last error and stored date range are shown in Settings; all syncs logged under Logs → Search Console.
+- **Settings** — key upload (validated as a service-account key), property field auto-normalised (`talpadent.lu` → `sc-domain:talpadent.lu`, URL prefixes get a trailing slash), status table, Sync now, Backfill, Remove key, setup steps when not connected.
+- **Google Search screen** — trend chart (Google clicks, visits from search, appointment clicks, bookings; impressions on a hidden second axis), top queries (clicks, impressions, CTR, avg position), landing pages merging Google impressions/clicks with visits → appt clicks → bookings → revenue. Search Visits tile shows Google clicks, impressions, CTR, position. "Not connected" notice when no key.
+- **Overview** — landing pages table gains a Google clicks column.
+- **Tested** against a fake Google API (`pre_http_request`) with a throwaway key: JWT signature/claims, token caching, upsert, fragment merge, pagination, 403 message, full 16-step backfill, property normalisation, legacy migration, templates render clean, endpoints 401 when logged out. **Not yet tested against the real Google account** — needs the client's service-account key and access to the property.
+- **Known limit** — paths must match exactly between Google and the tracker (e.g. trailing slash); WordPress's canonical URLs make this the normal case.
+
 **Still unknown (needs the client / Doctena):** real export column names (importer reports unrecognised layouts and lists the columns it found), whether the export includes the booking-created date (without it, nothing can be matched to website visits), service prices, and whether Doctena offers a booking-complete callback (Route A, not built).
 
 ---
@@ -129,7 +142,7 @@ docs/
 
 ## What's Left to Build
 
-### Phase 4: Search Console Integration 🔲
+### Phase 4: Search Console Integration ✅ (original brief, kept for reference — see "Completed Phases" for what was built)
 
 **Goal:** Pull Google Search Console data (clicks, impressions, CTR, position by date × page × query) and display it on the Google Search Leads screen.
 

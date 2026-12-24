@@ -282,6 +282,40 @@
   if (isSearch) {
     var searchTable = document.getElementById('btbi-leads-table');
     var searchPages = document.getElementById('btbi-search-pages');
+    var searchQueries = document.getElementById('btbi-search-queries');
+    var trendCanvas = document.getElementById('chart-search-trend');
+    var trendChart = null;
+
+    function num(n) {
+      return (n || 0).toLocaleString();
+    }
+
+    function renderTrend(t) {
+      if (!trendCanvas || !window.Chart) return;
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(trendCanvas, {
+        type: 'line',
+        data: {
+          labels: t.labels,
+          datasets: [
+            { label: 'Google clicks', data: t.gsc_clicks, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.08)', fill: true, tension: 0.3, yAxisID: 'y' },
+            { label: 'Visits from search', data: t.visits, borderColor: '#16a34a', tension: 0.3, yAxisID: 'y' },
+            { label: 'Appointment clicks', data: t.appt_clicks, borderColor: '#ea580c', borderDash: [4, 4], tension: 0.3, yAxisID: 'y' },
+            { label: 'Bookings', data: t.bookings, type: 'bar', backgroundColor: 'rgba(147,51,234,0.5)', yAxisID: 'y' },
+            { label: 'Impressions', data: t.gsc_impressions, borderColor: '#94a3b8', borderWidth: 1, pointRadius: 0, tension: 0.3, yAxisID: 'y2', hidden: true }
+          ]
+        },
+        options: {
+          responsive: true,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'bottom' } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+            y2: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Impressions' } }
+          }
+        }
+      });
+    }
 
     function loadSearch(page) {
       var dates = getDates();
@@ -291,25 +325,58 @@
         document.getElementById('kpi-bookings').textContent = k.bookings;
         document.getElementById('kpi-revenue').textContent = formatEur(k.revenue_cents);
         document.getElementById('kpi-rate').textContent = k.conversion_rate + '%';
+        var sub = document.getElementById('kpi-gsc');
+        if (sub) {
+          sub.textContent = k.gsc_connected
+            ? num(k.gsc_clicks) + ' Google clicks · ' + num(k.gsc_impressions) + ' impressions · CTR ' + k.gsc_ctr + '%' +
+              (k.gsc_position !== null ? ' · pos ' + k.gsc_position : '')
+            : '';
+        }
       });
+
+      if (trendCanvas) {
+        fetchJson('leads/search-trend', { from: dates.from, to: dates.to }).then(renderTrend);
+      }
+
+      if (searchQueries) {
+        fetchJson('leads/search-queries', { from: dates.from, to: dates.to }).then(function (rows) {
+          var tbody = searchQueries.querySelector('tbody');
+          tbody.innerHTML = '';
+          if (!rows || rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5">No Search Console data for these dates.</td></tr>';
+            return;
+          }
+          rows.forEach(function (r) {
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td>' + esc(r.query) + '</td>' +
+              '<td>' + num(r.clicks) + '</td>' +
+              '<td>' + num(r.impressions) + '</td>' +
+              '<td>' + esc(String(r.ctr)) + '%</td>' +
+              '<td>' + (r.position !== null ? esc(String(r.position)) : '—') + '</td>';
+            tbody.appendChild(tr);
+          });
+        });
+      }
 
       if (searchPages) {
         fetchJson('leads/search-pages', { from: dates.from, to: dates.to }).then(function (rows) {
           var tbody = searchPages.querySelector('tbody');
           tbody.innerHTML = '';
           if (!rows || rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7">No landing page data yet.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8">No landing page data yet.</td></tr>';
             return;
           }
           rows.forEach(function (r) {
             var tr = document.createElement('tr');
             tr.innerHTML =
               '<td>' + esc(r.page) + '</td>' +
-              '<td>' + esc(String(r.visits)) + '</td>' +
-              '<td>' + esc(String(r.appt_clicks)) + '</td>' +
-              '<td>' + esc(String(r.intents)) + '</td>' +
-              '<td>' + esc(String(r.bookings)) + '</td>' +
-              '<td>' + (r.revenue_cents ? formatEur(r.revenue_cents) : '€0.00') + '</td>' +
+              '<td>' + num(r.gsc_impressions) + '</td>' +
+              '<td>' + num(r.gsc_clicks) + '</td>' +
+              '<td>' + num(r.visits) + '</td>' +
+              '<td>' + num(r.appt_clicks) + '</td>' +
+              '<td>' + num(r.bookings) + '</td>' +
+              '<td>' + formatEur(r.revenue_cents || 0) + '</td>' +
               '<td>' + esc(String(r.conversion || 0)) + '%</td>';
             tbody.appendChild(tr);
           });

@@ -429,7 +429,7 @@
     tbody.innerHTML = '';
 
     if (!data || data.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7">No data yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8">No data yet.</td></tr>';
       return;
     }
 
@@ -437,6 +437,7 @@
       var tr = document.createElement('tr');
       tr.innerHTML =
         '<td>' + esc(r.page) + '</td>' +
+        '<td>' + (r.gsc_clicks || 0) + '</td>' +
         '<td>' + r.visits + '</td>' +
         '<td>' + r.organic_visits + '</td>' +
         '<td>' + r.appt_clicks + '</td>' +

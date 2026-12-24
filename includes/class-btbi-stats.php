@@ -301,12 +301,16 @@ class BTBI_Stats {
             $book_map[ $b->landing_path ] = array( 'bookings' => (int) $b->bookings, 'revenue' => (int) $b->revenue );
         }
 
+        $gsc = BTBI_Leads::gsc_pages( $from, $to );
+
         $result = array();
         foreach ( $pages as $p ) {
             $bk = $book_map[ $p->landing_path ] ?? array( 'bookings' => 0, 'revenue' => 0 );
             $v  = (int) $p->visits;
             $result[] = array(
                 'page'           => $p->landing_path,
+                'gsc_clicks'     => $gsc[ $p->landing_path ]['clicks'] ?? 0,
+                'gsc_impressions' => $gsc[ $p->landing_path ]['impressions'] ?? 0,
                 'visits'         => $v,
                 'organic_visits' => (int) $p->organic_visits,
                 'appt_clicks'    => (int) $p->appt_clicks,

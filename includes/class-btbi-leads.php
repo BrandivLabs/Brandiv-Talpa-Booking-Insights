@@ -339,12 +339,50 @@ class BTBI_Leads {
         $bk_cnt  = (int) ( $bookings->cnt ?? 0 );
         $rate    = $visits > 0 ? round( $bk_cnt / $visits * 100, 1 ) : 0;
 
+        $gsc = $wpdb->get_row( $wpdb->prepare(
+            'SELECT SUM(clicks) AS clicks, SUM(impressions) AS impressions,
+                    SUM(position * impressions) / NULLIF(SUM(impressions), 0) AS position
+             FROM ' . btbi_table( 'gsc' ) . " WHERE query = '' AND day BETWEEN %s AND %s",
+            $from,
+            $to
+        ) );
+        $g_clicks = (int) ( $gsc->clicks ?? 0 );
+        $g_impr   = (int) ( $gsc->impressions ?? 0 );
+
         return array(
             'visits'          => $visits,
             'bookings'        => $bk_cnt,
             'revenue_cents'   => (int) ( $bookings->rev ?? 0 ),
             'conversion_rate' => $rate,
+            'gsc_connected'   => BTBI_GSC::is_configured(),
+            'gsc_clicks'      => $g_clicks,
+            'gsc_impressions' => $g_impr,
+            'gsc_ctr'         => $g_impr > 0 ? round( $g_clicks / $g_impr * 100, 1 ) : 0,
+            'gsc_position'    => isset( $gsc->position ) ? round( (float) $gsc->position, 1 ) : null,
         );
+    }
+
+    /** Google clicks/impressions per page path from the exact page-total rows. */
+    public static function gsc_pages( $from, $to ) {
+        global $wpdb;
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            'SELECT page, SUM(clicks) AS clicks, SUM(impressions) AS impressions,
+                    SUM(position * impressions) / NULLIF(SUM(impressions), 0) AS position
+             FROM ' . btbi_table( 'gsc' ) . "
+             WHERE query = '' AND day BETWEEN %s AND %s
+             GROUP BY page",
+            $from,
+            $to
+        ) );
+        $map = array();
+        foreach ( $rows as $r ) {
+            $map[ $r->page ] = array(
+                'clicks'      => (int) $r->clicks,
+                'impressions' => (int) $r->impressions,
+                'position'    => $r->position !== null ? round( (float) $r->position, 1 ) : null,
+            );
+        }
+        return $map;
     }
 
     public static function search_landing_pages( $from, $to ) {
@@ -352,32 +390,118 @@ class BTBI_Leads {
         $sess = btbi_table( 'sessions' );
         $book = btbi_table( 'bookings' );
 
-        return $wpdb->get_results( $wpdb->prepare(
-            "SELECT s.landing_path as page,
-                    COUNT(*) as visits,
-                    SUM(s.appt_clicks) as appt_clicks,
-                    SUM(CASE WHEN s.booking_intent = 1 THEN 1 ELSE 0 END) as intents,
-                    COALESCE(bk.bookings, 0) as bookings,
-                    COALESCE(bk.revenue, 0) as revenue_cents,
-                    ROUND(COALESCE(bk.bookings, 0) / COUNT(*) * 100, 1) as conversion
-             FROM {$sess} s
-             LEFT JOIN (
-                 SELECT landing_path, COUNT(*) as bookings, SUM(value_cents) as revenue
-                 FROM {$book}
-                 WHERE channel_sub = 'seo_organic'
-                   AND booked_at >= %s AND booked_at <= %s
-                 GROUP BY landing_path
-             ) bk ON bk.landing_path = s.landing_path
-             WHERE s.source_type = 'organic'
-               AND s.started_at >= %s AND s.started_at <= %s
-             GROUP BY s.landing_path
-             ORDER BY visits DESC
-             LIMIT 20",
-            $from . ' 00:00:00',
-            $to . ' 23:59:59',
+        $visits = $wpdb->get_results( $wpdb->prepare(
+            "SELECT landing_path AS page, COUNT(*) AS visits, SUM(appt_clicks) AS appt_clicks,
+                    SUM(CASE WHEN booking_intent = 1 THEN 1 ELSE 0 END) AS intents
+             FROM {$sess}
+             WHERE source_type = 'organic' AND started_at >= %s AND started_at <= %s
+             GROUP BY landing_path",
             $from . ' 00:00:00',
             $to . ' 23:59:59'
+        ), OBJECT_K );
+
+        $bookings = $wpdb->get_results( $wpdb->prepare(
+            "SELECT landing_path AS page, COUNT(*) AS bookings, SUM(value_cents) AS revenue
+             FROM {$book}
+             WHERE channel_sub = 'seo_organic' AND booked_at >= %s AND booked_at <= %s
+             GROUP BY landing_path",
+            $from . ' 00:00:00',
+            $to . ' 23:59:59'
+        ), OBJECT_K );
+
+        $gsc   = self::gsc_pages( $from, $to );
+        $pages = array_unique( array_merge( array_keys( $gsc ), array_keys( $visits ) ) );
+
+        $out = array();
+        foreach ( $pages as $page ) {
+            $v  = $visits[ $page ] ?? null;
+            $b  = $bookings[ $page ] ?? null;
+            $g  = $gsc[ $page ] ?? array( 'clicks' => 0, 'impressions' => 0, 'position' => null );
+            $vc = $v ? (int) $v->visits : 0;
+            $bc = $b ? (int) $b->bookings : 0;
+            $out[] = array(
+                'page'            => $page,
+                'gsc_impressions' => $g['impressions'],
+                'gsc_clicks'      => $g['clicks'],
+                'gsc_position'    => $g['position'],
+                'visits'          => $vc,
+                'appt_clicks'     => $v ? (int) $v->appt_clicks : 0,
+                'intents'         => $v ? (int) $v->intents : 0,
+                'bookings'        => $bc,
+                'revenue_cents'   => $b ? (int) $b->revenue : 0,
+                'conversion'      => $vc > 0 ? round( $bc / $vc * 100, 1 ) : 0,
+            );
+        }
+        usort( $out, function ( $a, $b ) {
+            return array( $b['gsc_clicks'], $b['visits'] ) <=> array( $a['gsc_clicks'], $a['visits'] );
+        } );
+        return array_slice( $out, 0, 25 );
+    }
+
+    public static function search_queries( $from, $to, $limit = 50 ) {
+        global $wpdb;
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            'SELECT query, SUM(clicks) AS clicks, SUM(impressions) AS impressions,
+                    SUM(position * impressions) / NULLIF(SUM(impressions), 0) AS position,
+                    COUNT(DISTINCT page) AS pages
+             FROM ' . btbi_table( 'gsc' ) . "
+             WHERE query != '' AND day BETWEEN %s AND %s
+             GROUP BY query
+             ORDER BY clicks DESC, impressions DESC
+             LIMIT %d",
+            $from,
+            $to,
+            $limit
         ) );
+        foreach ( $rows as $r ) {
+            $r->clicks      = (int) $r->clicks;
+            $r->impressions = (int) $r->impressions;
+            $r->ctr         = $r->impressions > 0 ? round( $r->clicks / $r->impressions * 100, 1 ) : 0;
+            $r->position    = $r->position !== null ? round( (float) $r->position, 1 ) : null;
+            $r->pages       = (int) $r->pages;
+        }
+        return $rows;
+    }
+
+    /** Daily Google clicks and impressions next to our organic visits and search bookings. */
+    public static function search_trend( $from, $to ) {
+        global $wpdb;
+
+        $gsc = $wpdb->get_results( $wpdb->prepare(
+            'SELECT day, SUM(clicks) AS clicks, SUM(impressions) AS impressions FROM ' . btbi_table( 'gsc' ) . "
+             WHERE query = '' AND day BETWEEN %s AND %s GROUP BY day",
+            $from,
+            $to
+        ), OBJECT_K );
+
+        $visits = $wpdb->get_results( $wpdb->prepare(
+            'SELECT DATE(started_at) AS day, COUNT(*) AS visits, SUM(appt_clicks) AS appt_clicks FROM ' . btbi_table( 'sessions' ) . "
+             WHERE source_type = 'organic' AND started_at >= %s AND started_at <= %s GROUP BY DATE(started_at)",
+            $from . ' 00:00:00',
+            $to . ' 23:59:59'
+        ), OBJECT_K );
+
+        $bookings = $wpdb->get_results( $wpdb->prepare(
+            'SELECT DATE(booked_at) AS day, COUNT(*) AS bookings FROM ' . btbi_table( 'bookings' ) . "
+             WHERE channel_sub = 'seo_organic' AND booked_at >= %s AND booked_at <= %s GROUP BY DATE(booked_at)",
+            $from . ' 00:00:00',
+            $to . ' 23:59:59'
+        ), OBJECT_K );
+
+        $out = array( 'labels' => array(), 'gsc_clicks' => array(), 'gsc_impressions' => array(), 'visits' => array(), 'appt_clicks' => array(), 'bookings' => array() );
+        $day = strtotime( $from );
+        $end = strtotime( $to );
+        while ( $day <= $end ) {
+            $d                        = gmdate( 'Y-m-d', $day );
+            $out['labels'][]          = $d;
+            $out['gsc_clicks'][]      = isset( $gsc[ $d ] ) ? (int) $gsc[ $d ]->clicks : 0;
+            $out['gsc_impressions'][] = isset( $gsc[ $d ] ) ? (int) $gsc[ $d ]->impressions : 0;
+            $out['visits'][]          = isset( $visits[ $d ] ) ? (int) $visits[ $d ]->visits : 0;
+            $out['appt_clicks'][]     = isset( $visits[ $d ] ) ? (int) $visits[ $d ]->appt_clicks : 0;
+            $out['bookings'][]        = isset( $bookings[ $d ] ) ? (int) $bookings[ $d ]->bookings : 0;
+            $day                      = strtotime( '+1 day', $day );
+        }
+        return $out;
     }
 
     public static function direct_leads( $from, $to, $args = array() ) {
